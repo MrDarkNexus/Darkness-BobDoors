@@ -1,0 +1,1634 @@
+-- ============================================================================
+-- DARKNESS HUB REWORK EDITION | FULL + FIXED + V5
+-- Entegre Modüller: Exploits, Vision (Birebir Main Lua ESP), Archives, The Vault
+-- ============================================================================
+
+local LoadStart = tick()
+
+if shared.DarkNessV5Loaded then
+    return
+end
+shared.DarkNessV5Loaded = true
+
+local Services = setmetatable({}, {
+    __index = function(Self, Name)
+        local Service = game:GetService(Name)
+        return (cloneref and cloneref(Service)) or Service
+    end
+})
+
+local LocalPlayer = Services.Players.LocalPlayer
+local RunService = Services.RunService
+local Workspace = Services.Workspace
+local ReplicatedStorage = Services.ReplicatedStorage
+local TweenService = Services.TweenService
+local UserInputService = Services.UserInputService
+local ProximityPromptService = Services.ProximityPromptService
+local Lighting = Services.Lighting
+
+local Camera = Workspace.CurrentCamera
+local CurrentRooms = Workspace:WaitForChild("CurrentRooms")
+local Drops = Workspace:FindFirstChild("Drops")
+local GameData = ReplicatedStorage:WaitForChild("GameData")
+local Floor = GameData:WaitForChild("Floor").Value
+local LatestRoom = GameData:WaitForChild("LatestRoom")
+local RemotesFolder = ReplicatedStorage:FindFirstChild("RemotesFolder") or ReplicatedStorage:FindFirstChild("EntityInfo") or ReplicatedStorage:FindFirstChild("Bricks")
+
+-- ============================================================================
+-- UI KÜTÜPHANESİ & ESP KÜTÜPHANESİ YÜKLEME
+-- ============================================================================
+local BaseUrl = "https://raw.githubusercontent.com/coolcookiebusiness/AbysallHubContinued/main/"
+local Environment = loadstring(game:HttpGet(BaseUrl .. "Components/Environment.luau"))()
+local ESPLibrary = loadstring(game:HttpGet(BaseUrl .. "Components/ESP.luau"))()
+local Interface = loadstring(game:HttpGet(BaseUrl .. "Components/Interface.luau"))()
+
+local Library = Interface.Library
+local SaveManager = Interface.SaveManager
+local ThemeManager = Interface.ThemeManager
+local Toggles = Library.Toggles
+local Options = Library.Options
+
+local Connections = {}
+local ESPConnections = {}
+local ESPBlacklist = {}
+local Functions = {}
+local Globals = {}
+
+local Objects = {
+    Prompts = {},
+    Objectives = {},
+    Doors = {},
+    HidingSpots = {},
+    Entities = {},
+    SeekObstructions = {},
+    Items = {},
+    Chests = {},
+    Currency = {},
+    Ladders = {},
+    Misc = {},
+    Obstructions = {},
+    SeekHighlights = {},
+    EyestalkHighlights = {},
+    SeekNodes = {},
+    SeekDuckBoards = {},
+    SeekBridges = {},
+    PathLights = {}
+}
+
+-- ============================================================================
+-- VERİ TABLOLARI (ENTITIES & ITEMS)
+-- ============================================================================
+local PortraitName = "MirrorRig_Portrait_" .. LocalPlayer.Name
+
+local Entities = {
+    ["Weaveling"] = { Alias = "Weaveling", NotifyMessage = { Title = "Weaveling has spawned", Body = "Try to grab it" } },
+    ["Creak-HALLOWEEN26"] = { Alias = "CreakHalloween", NotifyMessage = { Title = "Sir Abraham Creakstopher II spawned", Body = "Watch out" } },
+    ["TV_Stand"] = { Alias = "Noise_TV", NotifyMessage = { Title = "Noise TV spawned", Body = "Dont get near it" } },
+    [PortraitName] = { Alias = "Portrait", NotifyMessage = { Title = "Portrait spawned", Body = "Use him to duplicate items." } },
+    ["StemsEntity"] = { Alias = "Balls", NotifyMessage = { Title = "Balls", Body = "Entity spawned." } },
+    ["NoiseModel"] = { Alias = "Noise", NotifyMessage = { Title = "Entity 'Noise' has spawned.", Body = "Dont let it touch you." } },
+    ["Creak"] = { Alias = "Creak", NotifyMessage = { Title = "Entity 'Creak' has spawned.", Body = "Dont touch him." } },
+    ["DronesStampede"] = { Alias = "DronesStampede", NotifyMessage = { Title = "Entity 'Drones Stampede' has spawned.", Body = "Find a hiding spot." } },
+    ["TellerRig"] = { Alias = "Teller", NotifyMessage = { Title = "Entity 'Teller' has spawned.", Body = "Keep moving." } },
+    ["Scribbles"] = { Alias = "Scribbles", NotifyMessage = { Title = "Entity 'Scribbles' has spawned.", Body = "Find a hiding spot." } },
+    ["BashMoving"] = { Alias = "Bash", NotifyMessage = { Title = "Entity 'Bash' has spawned.", Body = "Find a hiding spot." } },
+    ["RushMoving"] = { Alias = "Rush", NotifyMessage = { Title = "Entity 'Rush' has spawned.", Body = "Find a hiding spot." } },
+    ["AmbushMoving"] = { Alias = "Ambush", NotifyMessage = { Title = "Entity 'Ambush' has spawned.", Body = "Find a hiding spot." } },
+    ["Eyes"] = { Alias = "Eyes", NotifyMessage = { Title = "Entity 'Eyes' has spawned.", Body = "Avoid looking at it." } },
+    ["Lookman"] = { Alias = "Eyes", NotifyMessage = { Title = "Entity 'Eyes' has spawned.", Body = "Avoid looking at it." } },
+    ["BackdoorRush"] = { Alias = "Blitz", NotifyMessage = { Title = "Entity 'Blitz' has spawned.", Body = "Find a hiding spot." } },
+    ["BackdoorLookman"] = { Alias = "Lookman", NotifyMessage = { Title = "Entity 'Lookman' has spawned.", Body = "Avoid looking at its eyes." } },
+    ["Groundskeeper"] = { Alias = "Groundskeeper", NotifyMessage = { Title = "Entity 'Groundskeeper' has spawned.", Body = "Avoid stepping on the grass." } },
+    ["A60"] = { Alias = "A-60", NotifyMessage = { Title = "Entity 'A-60' has spawned.", Body = "Find a hiding spot." } },
+    ["A120"] = { Alias = "A-120", NotifyMessage = { Title = "Entity 'A-120' has spawned.", Body = "Find a hiding spot." } },
+    ["GloombatSwarm"] = { Alias = "Gloombat Swarm", NotifyMessage = { Title = "Entity 'Gloombat Swarm' has spawned.", Body = "Keep all light sources turned off." } },
+    ["GlitchRush"] = { Alias = "RNIUSHCG==", NotifyMessage = { Title = "Entity 'RNIUSHCG==' has spawned.", Body = "Find a hiding spot." } },
+    ["GlitchAmbush"] = { Alias = "AR0xMBUSH", NotifyMessage = { Title = "Entity 'AR0xMBUSH' has spawned.", Body = "Find a hiding spot." } },
+    ["MonumentEntity"] = { Alias = "Monument", NotifyMessage = { Title = "Entity 'Monument' has spawned.", Body = "Look at it to freeze it." } },
+    ["JeffTheKiller"] = { Alias = "Jeff the Killer", NotifyMessage = { Title = "Entity 'Jeff the Killer' has spawned.", Body = "Avoid touching him." } },
+    ["SallyMoving"] = { Alias = "Sally", NotifyMessage = { Title = "Entity 'Sally' has spawned.", Body = "Drop a toy for her." } }
+}
+
+local ItemNames = {
+    ["AbrahamHat"] = "Hat", ["LargeScrew"] = "Screw", ["KeyJewelry"] = "Jewelry Key",
+    ["Leftovers"] = "Lunch Box", ["Haybale"] = "Haybale", ["WizardHat"] = "Wizard Hat",
+    ["CandyBasket"] = "Candy Basket", ["BrokenHeadstone"] = "Broken Headstone",
+    ["GiantGummyworm"] = "Giant Gummyworm", ["ChocolateCrate"] = "Crate of Chocolate",
+    ["CandyBucket"] = "Candy Bucket", ["LargeCandyBag"] = "Large Candy Bag",
+    ["SmallCauldron"] = "Small Cauldron", ["ObjectScanner"] = "Scanner",
+    ["Drive"] = "Drive", ["DinkyLamp"] = "Lamp", ["BottleCrate"] = "18+ Bottles",
+    ["GweenSodaPack"] = "Gween Soda Pack", ["BrokenMonitor"] = "Broken Monitor",
+    ["JerryCan"] = "Jerry Can", ["SallyToyObtain"] = "Sally Toy",
+    ["HoneyPot"] = "Honey Pot", ["FihFlakes"] = "Fih Food", ["SecretCD"] = "CD Disc",
+    ["Pizza"] = "Pizza", ["PaperPlanePickup"] = "Paper Plane", ["Lighter"] = "Lighter",
+    ["Flashlight"] = "Flashlight", ["Lockpick"] = "Lockpicks", ["Vitamins"] = "Vitamins",
+    ["Bandage"] = "Bandage", ["StarVial"] = "Starlight Vial", ["StarBottle"] = "Starlight Bottle",
+    ["StarJug"] = "Starlight Barrel", ["Shakelight"] = "Gummy Flashlight",
+    ["Straplight"] = "Straplight", ["Bulklight"] = "Spotlight", ["Battery"] = "Battery",
+    ["Candle"] = "Candle", ["Crucifix"] = "Crucifix", ["CrucifixWall"] = "Crucifix",
+    ["Glowsticks"] = "Glowstick", ["SkeletonKey"] = "Skeleton Key", ["Candy"] = "Candy",
+    ["ShieldMini"] = "Mini Shield Potion", ["ShieldBig"] = "Big Shield Potion",
+    ["BandagePack"] = "Bandage Pack", ["BatteryPack"] = "Battery Pack",
+    ["RiftCandle"] = "Moonlight Candle", ["LaserPointer"] = "Laser Pointer",
+    ["HolyGrenade"] = "Holy Hand Grenade", ["Shears"] = "Shears", ["Smoothie"] = "Smoothie",
+    ["Cheese"] = "Cheese", ["Bread"] = "Bread", ["AlarmClock"] = "Alarm Clock",
+    ["RiftSmoothie"] = "Moonlight Smoothie", ["GweenSoda"] = "Gween Soda",
+    ["GlitchCube"] = "Glitch Fragment", ["Scanner"] = "Tablet", ["Bomb"] = "Bomb",
+    ["Knockbomb"] = "Knockbomb", ["Nanner"] = "Nanner", ["BigBomb"] = "Big Bomb",
+    ["SnakeBox"] = "Hiding Box", ["GoldGun"] = "Golden Gun", ["StopSign"] = "Stop Sign",
+    ["TipJar"] = "Tip Jar", ["Lantern"] = "Lantern", ["IronKey"] = "Iron Key",
+    ["LotusPetal"] = "Lotus Petal", ["Compass"] = "Compass", ["LotusPetalPickup"] = "Lotus Petal",
+    ["LanternLitItem"] = "Lantern", ["KeyIron"] = "Iron Key", ["IronKeyForCrypt"] = "Iron Key",
+    ["LotusHolder"] = "Lotus Petal", ["Multitool"] = "Multitool", ["RiftJar"] = "Rift Jar",
+    ["AloeVera"] = "Aloe Vera", ["Donut"] = "Donut", ["Lotus"] = "Lotus",
+    ["BoxingGloves"] = "Boxing Gloves"
+}
+
+local ObjectiveLabels = {
+    ["DepotHalloween"] = "Candy Magic", ["StairwellLockpickDoor"] = "Garage Door",
+    ["Mirror"] = "Mirror", ["ShoppingCart"] = "Shopping Cart",
+    ["StairwellFireAlarm"] = "Fire Alarm", ["StairwellScrapper"] = "Scrapper",
+    ["ArchivesPackageDeposit"] = "BoxDeposit", ["Cellar"] = "Cellar",
+    ["ArchivesFihTank"] = "Fih Tank", ["KeyObtain"] = "Door Key",
+    ["ElectricalKeyObtain"] = "Electrical Key", ["MinesGenerator"] = "Generator",
+    ["FuseObtain"] = "Generator Fuse", ["LiveHintBook"] = "Hint Book",
+    ["LiveBreakerPolePickup"] = "Fuse Breaker", ["LibraryHintPaper"] = "Hint Paper",
+    ["PickupItem"] = "Hint Paper", ["CringlePresent"] = "Present",
+    ["LeverForGate"] = "Gate Lever", ["MinesGateButton"] = "Gate Button",
+    ["GardenGateButton"] = "Gate Button"
+}
+
+local HidingSpotLabels = {
+    Wardrobe = "Closet", ["Backdoor_Wardrobe"] = "Closet", Toolshed = "Closet",
+    RetroWardrobe = "Closet", ["Wardrobe-FOOLS26"] = "Closet",
+    Locker_Large = "Locker", Rooms_Locker = "Hiding_Spot", Rooms_Locker_Fridge = "Locker",
+    Bed = "Bed", Double_Bed = "Double Bed", CircularVent = "Vent", Dumpster = "Dumpster"
+}
+
+-- ============================================================================
+-- YARDIMCI ESP FONKSİYONLARI (BİREBIR MAIN LUA MANTIĞI)
+-- ============================================================================
+Functions.AddESP = function(ESPOptions, RoomBased)
+    local Object = ESPOptions.Object
+    if not Object or table.find(ESPBlacklist, Object) then return end
+
+    if RoomBased then
+        local CurrentRoom = tonumber(LocalPlayer:GetAttribute("CurrentRoom"))
+        local ObjectRoom = tonumber(Object:GetAttribute("ParentRoom"))
+
+        if ObjectRoom == CurrentRoom or (table.find(Objects.Doors, Object) and ObjectRoom == (CurrentRoom and CurrentRoom + 1)) then
+            ESPLibrary:AddESP(ESPOptions)
+        end
+
+        local RoomConnection = LocalPlayer:GetAttributeChangedSignal("CurrentRoom"):Connect(function()
+            if ESPLibrary.ColorTable[Object] then
+                ESPOptions.Color = ESPLibrary.ColorTable[Object]
+            end
+            local NewCurrentRoom = tonumber(LocalPlayer:GetAttribute("CurrentRoom"))
+            local ObjRoom = tonumber(Object:GetAttribute("ParentRoom"))
+            if ObjRoom == NewCurrentRoom or (table.find(Objects.Doors, Object) and ObjRoom == (NewCurrentRoom and NewCurrentRoom + 1)) then
+                ESPLibrary:AddESP(ESPOptions)
+            else
+                ESPLibrary:RemoveESP(Object)
+            end
+        end)
+
+        table.insert(Connections, RoomConnection)
+        ESPConnections[Object] = RoomConnection
+
+        Object.Destroying:Once(function()
+            RoomConnection:Disconnect()
+            ESPLibrary:RemoveESP(Object)
+            local Pos = table.find(Connections, RoomConnection)
+            if Pos then table.remove(Connections, Pos) end
+        end)
+    else
+        ESPLibrary:AddESP(ESPOptions)
+    end
+end
+
+Functions.RemoveESP = function(Object)
+    local Conn = ESPConnections[Object]
+    if Conn then
+        Conn:Disconnect()
+        ESPConnections[Object] = nil
+        local Pos = table.find(Connections, Conn)
+        if Pos then table.remove(Connections, Pos) end
+    end
+    ESPLibrary:RemoveESP(Object)
+end
+
+Functions.BlacklistESP = function(Object)
+    table.insert(ESPBlacklist, Object)
+end
+
+Functions.GetDoorNumber = function(Object)
+    local DoorNumber = tonumber(Object.Parent.Name) or tonumber(Object.Parent.Parent.Name)
+    if DoorNumber then DoorNumber = DoorNumber + 1 end
+    if Floor == "Mines" and DoorNumber then DoorNumber = DoorNumber + 100 end
+    if Floor == "Backdoor" and DoorNumber then DoorNumber = DoorNumber - 50 end
+    return tostring(DoorNumber or "?")
+end
+
+-- ============================================================================
+-- PENCERE & ÖZEL İKONLU SEKMELER
+-- ============================================================================
+local Window = Library:CreateWindow({
+    Title = "DarkNess Hub Rework Edition | V5",
+    Footer = "Full + Fixed + V5",
+    NotifySide = "Right",
+    ShowCustomCursor = false,
+    AutoShow = true,
+    Center = true,
+    TabPadding = 3,
+    MenuFadeTime = 0,
+    CornerRadius = 6,
+})
+
+local Tabs = {
+    General   = Window:AddTab("General", "house"),
+    Exploits  = Window:AddTab("Exploits", "shield"),
+    Vision    = Window:AddTab("Vision", "eye"),
+    Floors    = Window:AddTab("Floors", "earth"),
+    Archives  = Window:AddTab("Archives", "rbxassetid://104508835882225"),
+    TheVault  = Window:AddTab("The Vault", "rbxassetid://80017304328364"),
+}
+
+-- ============================================================================
+-- MENÜ AÇMA / KAPAMA (SÜRÜKLENEBİLİR BUTON + KISAYOL TUŞU)
+-- ============================================================================
+local MenuOpenState = true
+
+local function SetMenuVisibility(state)
+    MenuOpenState = state
+    if Window and type(Window.SetVisible) == "function" then
+        pcall(function() Window:SetVisible(state) end)
+    elseif Window and Window.Holder then
+        pcall(function() Window.Holder.Visible = state end)
+    end
+    if Library and Library.ScreenGui then
+        for _, child in ipairs(Library.ScreenGui:GetChildren()) do
+            if child:IsA("GuiObject") and child.Name ~= "DarkNess_MenuToggleGui" then
+                pcall(function() child.Visible = state end)
+            end
+        end
+    end
+end
+
+local ToggleGui = Instance.new("ScreenGui")
+ToggleGui.Name = "DarkNess_MenuToggleGui"
+ToggleGui.ResetOnSpawn = false
+ToggleGui.Parent = (gethui and gethui()) or Services.CoreGui
+
+local ToggleBtn = Instance.new("TextButton")
+ToggleBtn.Name = "DarkNessMenuButton"
+ToggleBtn.Size = UDim2.new(0, 128, 0, 34)
+ToggleBtn.Position = UDim2.new(0, 14, 0.5, -17)
+ToggleBtn.BackgroundColor3 = Color3.fromRGB(22, 22, 28)
+ToggleBtn.BorderColor3 = Color3.fromRGB(115, 75, 255)
+ToggleBtn.BorderSizePixel = 1
+ToggleBtn.Text = "DarkNess Menu"
+ToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ToggleBtn.Font = Enum.Font.GothamBold
+ToggleBtn.TextSize = 13
+ToggleBtn.Active = true
+ToggleBtn.Draggable = true
+ToggleBtn.Parent = ToggleGui
+
+local BtnCorner = Instance.new("UICorner")
+BtnCorner.CornerRadius = UDim.new(0, 6)
+BtnCorner.Parent = ToggleBtn
+
+ToggleBtn.MouseButton1Click:Connect(function()
+    SetMenuVisibility(not MenuOpenState)
+end)
+
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then return end
+    if input.KeyCode == Enum.KeyCode.RightShift or input.KeyCode == Enum.KeyCode.Insert then
+        SetMenuVisibility(not MenuOpenState)
+    end
+end)
+
+-- ============================================================================
+-- 1. GENERAL SEKMESİ (HAREKET & OTOMASYON)
+-- ============================================================================
+local GenChar = Tabs.General:AddLeftGroupbox("Character & Movement")
+GenChar:AddSlider("SpeedBoostSlider", { Text = "Speed Boost", Min = 0, Max = 50, Default = 0, Rounding = 0, Compact = true })
+GenChar:AddToggle("SpeedBoostToggle", { Text = "Enable Speed Boost", Default = false })
+GenChar:AddToggle("FlyToggle", { Text = "Fly", Default = false })
+Toggles.FlyToggle:AddKeyPicker("FlyKeybind", { Text = "Fly", Default = "F", Mode = "Toggle", SyncToggleState = true })
+GenChar:AddSlider("FlySpeed", { Text = "Fly Speed", Min = 5, Max = 100, Default = 20, Rounding = 0, Compact = true })
+GenChar:AddToggle("NoclipToggle", { Text = "Noclip", Default = false })
+Toggles.NoclipToggle:AddKeyPicker("NoclipKeybind", { Text = "Noclip", Default = "N", Mode = "Toggle", SyncToggleState = true })
+GenChar:AddToggle("EnableCharacterJump", { Text = "Enable Jumping", Default = false })
+GenChar:AddToggle("InfiniteJumps", { Text = "Infinite Jumps", Default = false })
+
+local GenSelf = Tabs.General:AddRightGroupbox("Interaction & Prompts")
+GenSelf:AddToggle("DoorReachToggle", { Text = "Door Reach", Default = false })
+GenSelf:AddSlider("PromptReachSlider", { Text = "Prompt Reach Multiplier", Min = 1, Max = 2, Default = 1, Rounding = 1, Compact = true })
+GenSelf:AddToggle("InstantPrompts", { Text = "Instant Prompts", Default = false })
+GenSelf:AddToggle("PromptClip", { Text = "Prompt Clip (Through Walls)", Default = false })
+GenSelf:AddToggle("AutoInteractToggle", { Text = "Auto Interact", Default = false })
+Toggles.AutoInteractToggle:AddKeyPicker("AutoInteractKeybind", { Text = "Auto Interact", Default = "R", Mode = "Toggle", SyncToggleState = true })
+
+Options.PromptReachSlider:OnChanged(function(Value)
+    for _, Prompt in Objects.Prompts do
+        if Prompt:GetAttribute("MaxActivationDistance_Old") then
+            Prompt.MaxActivationDistance = Prompt:GetAttribute("MaxActivationDistance_Old") * Value
+        end
+    end
+end)
+Toggles.InstantPrompts:OnChanged(function(Value)
+    for _, Prompt in Objects.Prompts do
+        Prompt.HoldDuration = Value and 0 or (Prompt:GetAttribute("HoldDuration_Old") or 0)
+    end
+end)
+Toggles.PromptClip:OnChanged(function(Value)
+    for _, Prompt in Objects.Prompts do
+        Prompt.RequiresLineOfSight = Value and false or (Prompt:GetAttribute("RequiresLineOfSight_Old") or true)
+    end
+end)
+
+-- ============================================================================
+-- 2. EXPLOITS SEKMESİ (TÜM BYPASS & KALDIRMA ÖZELLİKLERİ)
+-- ============================================================================
+local ExpBypass = Tabs.Exploits:AddLeftGroupbox("Entity Bypasses")
+ExpBypass:AddToggle("BypassGiggle", { Text = "Bypass Giggle", Default = false })
+ExpBypass:AddToggle("BypassDupe", { Text = "Bypass Dupe", Default = false })
+ExpBypass:AddToggle("BypassEyes", { Text = "Bypass Eyes", Default = false })
+ExpBypass:AddToggle("BypassLookman", { Text = "Bypass Lookman", Default = false })
+ExpBypass:AddToggle("BypassGloombatEggs", { Text = "Bypass Gloombat Eggs", Default = false })
+ExpBypass:AddToggle("BypassSeekObstructions", { Text = "Bypass Seek Obstructions", Default = false })
+ExpBypass:AddToggle("BypassVacuum", { Text = "Bypass Vacuum", Default = false })
+ExpBypass:AddToggle("BypassKillbricks", { Text = "Bypass Killbricks (Lava)", Default = false })
+ExpBypass:AddToggle("BypassSnare", { Text = "Bypass Snare", Default = false })
+
+local ExpRemove = Tabs.Exploits:AddRightGroupbox("Entity Removers & Spoofs")
+ExpRemove:AddToggle("RemoveScreech", { Text = "Remove Screech", Default = false })
+ExpRemove:AddToggle("PositionSpoof", { Text = "Position Spoof (Godmode)", Default = false })
+Toggles.PositionSpoof:AddKeyPicker("PositionSpoofKey", { Text = "Position Spoof", Default = "B", Mode = "Toggle", SyncToggleState = true })
+ExpRemove:AddToggle("CrouchSpoof", { Text = "Crouch Spoof", Default = false })
+
+-- Remove Screech
+Toggles.RemoveScreech:OnChanged(function(Value)
+    if Value then
+        task.spawn(function()
+            while Toggles.RemoveScreech.Value do
+                local Cam = Workspace:FindFirstChild("Camera")
+                local Screech = Cam and Cam:FindFirstChild("Screech")
+                if Screech then Screech:Destroy() end
+                local Live = Workspace:FindFirstChild("LiveEntities")
+                local LiveScreech = Live and Live:FindFirstChild("Screech")
+                if LiveScreech then LiveScreech:Destroy() end
+                task.wait()
+            end
+        end)
+    end
+end)
+
+-- Bypass Giggle
+task.spawn(function()
+    while true do
+        if Toggles.BypassGiggle.Value then
+            for _, Room in ipairs(CurrentRooms:GetChildren()) do
+                for _, Obj in ipairs(Room:GetDescendants()) do
+                    if Obj.Name == "GiggleCeiling" or Obj.Name == "Giggle" then
+                        for _, Part in ipairs(Obj:GetDescendants()) do
+                            if Part:IsA("BasePart") and Part.Name:lower():find("hit") then
+                                Part.CanTouch = false
+                                Part.CanCollide = false
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        task.wait(0.35)
+    end
+end)
+
+-- Bypass Dupe
+task.spawn(function()
+    while true do
+        if Toggles.BypassDupe.Value then
+            for _, Room in ipairs(CurrentRooms:GetChildren()) do
+                for _, Obj in ipairs(Room:GetDescendants()) do
+                    if Obj.Name == "DoorFake" or Obj:GetAttribute("Dupe") then
+                        for _, Part in ipairs(Obj:GetDescendants()) do
+                            if Part:IsA("BasePart") then
+                                Part.CanCollide = false
+                                Part.CanTouch = false
+                            elseif Part:IsA("ProximityPrompt") then
+                                Part.Enabled = false
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        task.wait(0.35)
+    end
+end)
+
+-- Bypass Eyes & Lookman
+local EyesBypassConn
+Toggles.BypassEyes:OnChanged(function(Enabled)
+    if EyesBypassConn then EyesBypassConn:Disconnect() EyesBypassConn = nil end
+    if Enabled then
+        EyesBypassConn = RunService.Heartbeat:Connect(function()
+            local Live = Workspace:FindFirstChild("LiveEntities")
+            if Live then
+                for _, Ent in ipairs(Live:GetChildren()) do
+                    if Ent.Name == "Eyes" or Ent.Name == "Lookman" then
+                        for _, p in ipairs(Ent:GetDescendants()) do
+                            if p:IsA("BasePart") then p.CanTouch = false end
+                        end
+                    end
+                end
+            end
+        end)
+    end
+end)
+
+local LookmanBypassConn
+Toggles.BypassLookman:OnChanged(function(Enabled)
+    if LookmanBypassConn then LookmanBypassConn:Disconnect() LookmanBypassConn = nil end
+    if Enabled then
+        LookmanBypassConn = RunService.Heartbeat:Connect(function()
+            local Live = Workspace:FindFirstChild("LiveEntities")
+            if Live then
+                local lm = Live:FindFirstChild("BackdoorLookman") or Live:FindFirstChild("Lookman")
+                if lm then
+                    for _, p in ipairs(lm:GetDescendants()) do
+                        if p:IsA("BasePart") then p.CanTouch = false end
+                    end
+                end
+            end
+        end)
+    end
+end)
+
+-- Bypass Gloombat Eggs
+task.spawn(function()
+    while true do
+        if Toggles.BypassGloombatEggs.Value then
+            for _, Room in ipairs(CurrentRooms:GetChildren()) do
+                for _, Obj in ipairs(Room:GetDescendants()) do
+                    if Obj.Name:lower():find("gloombat") or Obj.Name:lower():find("egg") then
+                        for _, p in ipairs(Obj:GetDescendants()) do
+                            if p:IsA("BasePart") and p.Name:lower():find("damage") or (p:IsA("BasePart") and p.CanTouch) then
+                                if Obj.Name:lower():find("egg") then
+                                    p.CanTouch = false
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        task.wait(0.4)
+    end
+end)
+
+-- Bypass Seek Obstructions
+task.spawn(function()
+    while true do
+        if Toggles.BypassSeekObstructions.Value then
+            for _, Room in ipairs(CurrentRooms:GetChildren()) do
+                for _, Obj in ipairs(Room:GetDescendants()) do
+                    if Obj.Name:find("Seek") and (Obj.Name:find("Obstruction") or Obj.Name:find("Fire") or Obj.Name:find("Hand")) then
+                        if Obj:IsA("BasePart") then
+                            Obj.CanCollide = false
+                            Obj.CanTouch = false
+                        elseif Obj:IsA("Model") then
+                            for _, p in ipairs(Obj:GetDescendants()) do
+                                if p:IsA("BasePart") then
+                                    p.CanCollide = false
+                                    p.CanTouch = false
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        task.wait(0.3)
+    end
+end)
+
+-- Bypass Vacuum
+task.spawn(function()
+    while true do
+        if Toggles.BypassVacuum.Value then
+            for _, Room in ipairs(CurrentRooms:GetChildren()) do
+                for _, Obj in ipairs(Room:GetDescendants()) do
+                    if Obj.Name:lower():find("vacuum") then
+                        for _, p in ipairs(Obj:GetDescendants()) do
+                            if p:IsA("BasePart") then
+                                p.CanTouch = false
+                                p.CanCollide = false
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        task.wait(0.35)
+    end
+end)
+
+-- Bypass Killbricks (Lava) & Snare
+task.spawn(function()
+    while true do
+        if Toggles.BypassKillbricks.Value then
+            for _, Room in ipairs(CurrentRooms:GetChildren()) do
+                for _, Obj in ipairs(Room:GetDescendants()) do
+                    if Obj:IsA("BasePart") then
+                        local n = Obj.Name:lower()
+                        if n:find("lava") or n:find("kill") or n:find("hurt") or n:find("damage") or n:find("spike") then
+                            Obj.CanTouch = false
+                        end
+                    end
+                end
+            end
+        end
+        if Toggles.BypassSnare.Value then
+            for _, Room in ipairs(CurrentRooms:GetChildren()) do
+                for _, Obj in ipairs(Room:GetDescendants()) do
+                    if Obj.Name == "Snare" then
+                        for _, p in ipairs(Obj:GetDescendants()) do
+                            if p:IsA("BasePart") then
+                                p.CanTouch = false
+                                p.CanCollide = false
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        task.wait(0.25)
+    end
+end)
+
+-- Position Spoof & Crouch Spoof
+local SpoofSavedCFrame
+Toggles.PositionSpoof:OnChanged(function(Enabled)
+    local Char = LocalPlayer.Character
+    local HRP = Char and Char:FindFirstChild("HumanoidRootPart")
+    if Enabled and HRP then
+        SpoofSavedCFrame = HRP.CFrame
+    elseif not Enabled then
+        SpoofSavedCFrame = nil
+    end
+end)
+
+local CrouchSpoofConn
+Toggles.CrouchSpoof:OnChanged(function(Enabled)
+    if CrouchSpoofConn then CrouchSpoofConn:Disconnect() CrouchSpoofConn = nil end
+    if Enabled then
+        CrouchSpoofConn = RunService.Heartbeat:Connect(function()
+            if LocalPlayer then
+                LocalPlayer:SetAttribute("Crouching", true)
+            end
+        end)
+    elseif LocalPlayer then
+        LocalPlayer:SetAttribute("Crouching", false)
+    end
+end)
+
+-- ============================================================================
+-- 3. VISION SEKMESİ (BİREBIR MAIN LUA ESP & KAMERA)
+-- ============================================================================
+local VisionLeftTab = Tabs.Vision:AddLeftTabbox("Camera & Atmosphere")
+local VisionCamera  = VisionLeftTab:AddTab("Camera")
+local VisionEffects = VisionLeftTab:AddTab("Effects")
+
+VisionCamera:AddToggle("AmbientToggle", { Text = "Fullbright / Ambient", Default = false })
+Toggles.AmbientToggle:AddColorPicker("AmbientColor", { Text = "Ambient Color", Default = Color3.fromRGB(255, 255, 255) })
+VisionCamera:AddToggle("RemoveCameraFog", { Text = "Remove Fog", Default = false })
+VisionCamera:AddToggle("FOVToggle", { Text = "Custom FOV", Default = false })
+VisionCamera:AddSlider("FieldOfView", { Text = "Field of View", Min = 30, Max = 120, Default = 85, Rounding = 0 })
+
+VisionEffects:AddToggle("TransparentHidingSpotsToggle", { Text = "Transparent Hiding Spots", Default = false })
+VisionEffects:AddSlider("TransparentHidingSpotsSlider", { Text = "Hiding Transparency", Min = 0, Max = 1, Default = 0.5, Rounding = 2, Compact = true })
+VisionEffects:AddToggle("DisableFiredampEffect", { Text = "Disable Firedamp Effect", Default = false })
+
+local VisionESPTab      = Tabs.Vision:AddRightTabbox("Vision ESP & Settings")
+local VisionESPToggles  = VisionESPTab:AddTab("ESP")
+local VisionESPSettings = VisionESPTab:AddTab("Settings")
+
+VisionESPToggles:AddToggle("ObjectiveESPToggle", { Text = "Objectives (Keys / Boxes / Levers)", Default = false })
+Toggles.ObjectiveESPToggle:AddColorPicker("ObjectiveESPColor", { Text = "Objectives", Default = Color3.fromRGB(0, 255, 140) })
+
+VisionESPToggles:AddToggle("DoorESPToggle", { Text = "Doors", Default = false })
+Toggles.DoorESPToggle:AddColorPicker("DoorESPColor", { Text = "Doors", Default = Color3.fromRGB(0, 200, 255) })
+
+VisionESPToggles:AddToggle("HidingSpotESPToggle", { Text = "Hiding Spots", Default = false })
+Toggles.HidingSpotESPToggle:AddColorPicker("HidingSpotESPColor", { Text = "Hiding Spots", Default = Color3.fromRGB(255, 170, 0) })
+
+VisionESPToggles:AddToggle("ItemESPToggle", { Text = "Items", Default = false })
+Toggles.ItemESPToggle:AddColorPicker("ItemESPColor", { Text = "Items", Default = Color3.fromRGB(185, 80, 255) })
+
+VisionESPToggles:AddToggle("ChestESPToggle", { Text = "Chests", Default = false })
+Toggles.ChestESPToggle:AddColorPicker("ChestESPColor", { Text = "Chests", Default = Color3.fromRGB(255, 230, 0) })
+
+VisionESPToggles:AddToggle("CurrencyESPToggle", { Text = "Currency (Gold / Stardust)", Default = false })
+Toggles.CurrencyESPToggle:AddColorPicker("CurrencyESPColor", { Text = "Currency", Default = Color3.fromRGB(255, 215, 0) })
+
+VisionESPToggles:AddToggle("PlayerESPToggle", { Text = "Players", Default = false })
+Toggles.PlayerESPToggle:AddColorPicker("PlayerESPColor", { Text = "Players", Default = Color3.fromRGB(255, 255, 255) })
+
+VisionESPToggles:AddToggle("MiscESPToggle", { Text = "Vault & Archives Misc (Cart / Mirror / Tank)", Default = false })
+Toggles.MiscESPToggle:AddColorPicker("MiscESPColor", { Text = "Misc", Default = Color3.fromRGB(220, 220, 255) })
+
+VisionESPToggles:AddDivider()
+VisionESPToggles:AddDropdown("EntityESPOptions", {
+    Text = "Entity List",
+    Values = {
+        "Rush", "Ambush", "Eyes", "Dupe", "Figure", "Blitz", "Lookman", "Snare",
+        "Giggle", "Gloombat Eggs", "Grumble", "A-60", "A-120", "Sally",
+        "Jeff the Killer", "Groundskeeper", "Monument", "Bramble",
+        "Bash", "Scribbles", "Teller", "DronesStampede", "Creak", "Noise", "Noise_TV", "Balls", "Portrait", "Weaveling"
+    },
+    Multi = true,
+    AllowNull = true
+})
+VisionESPToggles:AddToggle("EntityESPToggle", { Text = "Entities", Default = false })
+Toggles.EntityESPToggle:AddColorPicker("EntityESPColor", { Text = "Entities", Default = Color3.fromRGB(255, 45, 45) })
+
+-- Vision ESP Görsel Ayarlar
+VisionESPSettings:AddToggle("ESPRainbow", { Text = "Rainbow Effect", Default = false })
+VisionESPSettings:AddToggle("ESPShowDistance", { Text = "Show Distance", Default = true })
+VisionESPSettings:AddDivider()
+VisionESPSettings:AddSlider("ESPFillTransparency", { Text = "Fill Transparency", Min = 0, Max = 1, Default = 0.72, Rounding = 2, Compact = true })
+VisionESPSettings:AddSlider("ESPOutlineTransparency", { Text = "Outline Transparency", Min = 0, Max = 1, Default = 0, Rounding = 2, Compact = true })
+VisionESPSettings:AddSlider("ESPTextTransparency", { Text = "Text Transparency", Min = 0, Max = 1, Default = 0, Rounding = 2, Compact = true })
+VisionESPSettings:AddSlider("ESPTextOutlineTransparency", { Text = "Text Outline Transparency", Min = 0, Max = 1, Default = 0, Rounding = 2, Compact = true })
+VisionESPSettings:AddSlider("ESPFadeTime", { Text = "Fade Time", Min = 0, Max = 1, Default = 0.25, Rounding = 2, Compact = true })
+VisionESPSettings:AddSlider("ESPRenderLimit", { Text = "Render Limit", Min = 30, Max = 240, Default = 240, Rounding = 0, Compact = true })
+VisionESPSettings:AddSlider("ESPTextSize", { Text = "Text Size", Min = 12, Max = 24, Default = 18, Rounding = 0, Compact = true })
+VisionESPSettings:AddDropdown("ESPTextFont", {
+    Text = "Text Font",
+    Values = { "GothamBold", "GothamMedium", "Highway", "Roboto", "Ubuntu", "Code", "Arcade", "BuilderSansBold" },
+    Default = 1
+})
+VisionESPSettings:AddDivider()
+VisionESPSettings:AddToggle("ESPTracersToggle", { Text = "Enable Tracers", Default = false })
+VisionESPSettings:AddDropdown("ESPTracersOrigin", { Text = "Tracer Origin", Values = { "Bottom", "Center", "Top", "Mouse" }, Default = 1 })
+VisionESPSettings:AddSlider("ESPTracerThickness", { Text = "Tracer Thickness", Min = 0.5, Max = 2.5, Default = 0.85, Rounding = 2, Compact = true })
+VisionESPSettings:AddDivider()
+VisionESPSettings:AddToggle("ESPArrowsToggle", { Text = "Enable Off-Screen Arrows", Default = false })
+VisionESPSettings:AddSlider("ESPArrowsRadius", { Text = "Arrow Radius", Min = 100, Max = 500, Default = 240, Rounding = 0, Compact = true })
+
+ESPLibrary:SetRainbow(false)
+ESPLibrary:SetShowDistance(true)
+ESPLibrary:SetFillTransparency(0.72)
+ESPLibrary:SetOutlineTransparency(0)
+ESPLibrary:SetTextTransparency(0)
+ESPLibrary:SetTextOutlineTransparency(0)
+ESPLibrary:SetRenderLimit(240)
+ESPLibrary:SetFadeTime(0.25)
+ESPLibrary:SetTextSize(18)
+ESPLibrary:SetFont(Enum.Font.GothamBold)
+ESPLibrary:SetTracers(false)
+ESPLibrary:SetTracerSize(0.85)
+ESPLibrary:SetTracerOrigin("Bottom")
+ESPLibrary:SetArrows(false)
+ESPLibrary:SetArrowRadius(240)
+ESPLibrary:SetDistanceSizeRatio(0.8)
+
+Toggles.ESPRainbow:OnChanged(function(v) ESPLibrary:SetRainbow(v) end)
+Toggles.ESPShowDistance:OnChanged(function(v) ESPLibrary:SetShowDistance(v) end)
+Options.ESPFillTransparency:OnChanged(function(v) ESPLibrary:SetFillTransparency(v) end)
+Options.ESPOutlineTransparency:OnChanged(function(v) ESPLibrary:SetOutlineTransparency(v) end)
+Options.ESPTextTransparency:OnChanged(function(v) ESPLibrary:SetTextTransparency(v) end)
+Options.ESPTextOutlineTransparency:OnChanged(function(v) ESPLibrary:SetTextOutlineTransparency(v) end)
+Options.ESPFadeTime:OnChanged(function(v) ESPLibrary:SetFadeTime(v) end)
+Options.ESPRenderLimit:OnChanged(function(v) ESPLibrary:SetRenderLimit(v) end)
+Options.ESPTextSize:OnChanged(function(v) ESPLibrary:SetTextSize(v) end)
+Options.ESPTextFont:OnChanged(function(v) ESPLibrary:SetFont(Enum.Font[v]) end)
+Toggles.ESPTracersToggle:OnChanged(function(v) ESPLibrary:SetTracers(v) end)
+Options.ESPTracersOrigin:OnChanged(function(v) ESPLibrary:SetTracerOrigin(v) end)
+Options.ESPTracerThickness:OnChanged(function(v) ESPLibrary:SetTracerSize(v) end)
+Toggles.ESPArrowsToggle:OnChanged(function(v) ESPLibrary:SetArrows(v) end)
+Options.ESPArrowsRadius:OnChanged(function(v) ESPLibrary:SetArrowRadius(v) end)
+
+-- Birebir Main Lua ESP Toggle Bağlantıları
+Toggles.ObjectiveESPToggle:OnChanged(function(Enabled)
+    for _, Obj in ipairs(Objects.Objectives) do
+        if Enabled then
+            Functions.AddESP({ Object = Obj, Text = ObjectiveLabels[Obj.Name] or Obj.Name, Color = Options.ObjectiveESPColor.Value }, true)
+        else
+            Functions.RemoveESP(Obj)
+        end
+    end
+end)
+Options.ObjectiveESPColor:OnChanged(function(Color)
+    for _, Obj in ipairs(Objects.Objectives) do
+        if ESPLibrary.ColorTable[Obj] then ESPLibrary.ColorTable[Obj] = Color end
+        Functions.RemoveESP(Obj)
+        if Toggles.ObjectiveESPToggle.Value then
+            Functions.AddESP({ Object = Obj, Text = ObjectiveLabels[Obj.Name] or Obj.Name, Color = Color }, true)
+        end
+    end
+end)
+
+Toggles.DoorESPToggle:OnChanged(function(Enabled)
+    for _, Door in ipairs(Objects.Doors) do
+        if Enabled then
+            Functions.AddESP({ Object = Door, Text = "Door " .. Functions.GetDoorNumber(Door), Color = Options.DoorESPColor.Value }, true)
+        else
+            Functions.RemoveESP(Door)
+        end
+    end
+end)
+Options.DoorESPColor:OnChanged(function(Color)
+    for _, Door in ipairs(Objects.Doors) do
+        if ESPLibrary.ColorTable[Door] then ESPLibrary.ColorTable[Door] = Color end
+        Functions.RemoveESP(Door)
+        if Toggles.DoorESPToggle.Value then
+            Functions.AddESP({ Object = Door, Text = "Door " .. Functions.GetDoorNumber(Door), Color = Color }, true)
+        end
+    end
+end)
+
+Toggles.HidingSpotESPToggle:OnChanged(function(Enabled)
+    for _, Spot in ipairs(Objects.HidingSpots) do
+        if Enabled then
+            Functions.AddESP({ Object = Spot, Text = HidingSpotLabels[Spot.Name] or Spot.Name, Color = Options.HidingSpotESPColor.Value }, true)
+        else
+            Functions.RemoveESP(Spot)
+        end
+    end
+end)
+Options.HidingSpotESPColor:OnChanged(function(Color)
+    for _, Spot in ipairs(Objects.HidingSpots) do
+        if ESPLibrary.ColorTable[Spot] then ESPLibrary.ColorTable[Spot] = Color end
+        Functions.RemoveESP(Spot)
+        if Toggles.HidingSpotESPToggle.Value then
+            Functions.AddESP({ Object = Spot, Text = HidingSpotLabels[Spot.Name] or Spot.Name, Color = Color }, true)
+        end
+    end
+end)
+
+Toggles.ItemESPToggle:OnChanged(function(Enabled)
+    for _, Item in ipairs(Objects.Items) do
+        if Enabled then
+            Functions.AddESP({ Object = Item, Text = ItemNames[Item.Name] or Item.Name, Color = Options.ItemESPColor.Value }, Item:GetAttribute("ParentRoom") ~= nil)
+        else
+            Functions.RemoveESP(Item)
+        end
+    end
+end)
+Options.ItemESPColor:OnChanged(function(Color)
+    for _, Item in ipairs(Objects.Items) do
+        if ESPLibrary.ColorTable[Item] then ESPLibrary.ColorTable[Item] = Color end
+        Functions.RemoveESP(Item)
+        if Toggles.ItemESPToggle.Value then
+            Functions.AddESP({ Object = Item, Text = ItemNames[Item.Name] or Item.Name, Color = Color }, Item:GetAttribute("ParentRoom") ~= nil)
+        end
+    end
+end)
+
+Toggles.ChestESPToggle:OnChanged(function(Enabled)
+    for _, Chest in ipairs(Objects.Chests) do
+        if Enabled then
+            Functions.AddESP({ Object = Chest, Text = "Chest", Color = Options.ChestESPColor.Value }, true)
+        else
+            Functions.RemoveESP(Chest)
+        end
+    end
+end)
+Options.ChestESPColor:OnChanged(function(Color)
+    for _, Chest in ipairs(Objects.Chests) do
+        if ESPLibrary.ColorTable[Chest] then ESPLibrary.ColorTable[Chest] = Color end
+        Functions.RemoveESP(Chest)
+        if Toggles.ChestESPToggle.Value then
+            Functions.AddESP({ Object = Chest, Text = "Chest", Color = Color }, true)
+        end
+    end
+end)
+
+Toggles.CurrencyESPToggle:OnChanged(function(Enabled)
+    for _, Curr in ipairs(Objects.Currency) do
+        if Enabled then
+            local lbl = Curr.Name == "GoldPile" and ("Gold [" .. tostring(Curr:GetAttribute("GoldValue") or 0) .. "]") or "Stardust"
+            Functions.AddESP({ Object = Curr, Text = lbl, Color = Options.CurrencyESPColor.Value }, true)
+        else
+            Functions.RemoveESP(Curr)
+        end
+    end
+end)
+Options.CurrencyESPColor:OnChanged(function(Color)
+    for _, Curr in ipairs(Objects.Currency) do
+        if ESPLibrary.ColorTable[Curr] then ESPLibrary.ColorTable[Curr] = Color end
+        Functions.RemoveESP(Curr)
+        if Toggles.CurrencyESPToggle.Value then
+            local lbl = Curr.Name == "GoldPile" and ("Gold [" .. tostring(Curr:GetAttribute("GoldValue") or 0) .. "]") or "Stardust"
+            Functions.AddESP({ Object = Curr, Text = lbl, Color = Color }, true)
+        end
+    end
+end)
+
+Toggles.MiscESPToggle:OnChanged(function(Enabled)
+    for _, Misc in ipairs(Objects.Misc) do
+        if Enabled then
+            Functions.AddESP({ Object = Misc, Text = ObjectiveLabels[Misc.Name] or Misc.Name, Color = Options.MiscESPColor.Value }, true)
+        else
+            Functions.RemoveESP(Misc)
+        end
+    end
+end)
+Options.MiscESPColor:OnChanged(function(Color)
+    for _, Misc in ipairs(Objects.Misc) do
+        if ESPLibrary.ColorTable[Misc] then ESPLibrary.ColorTable[Misc] = Color end
+        Functions.RemoveESP(Misc)
+        if Toggles.MiscESPToggle.Value then
+            Functions.AddESP({ Object = Misc, Text = ObjectiveLabels[Misc.Name] or Misc.Name, Color = Color }, true)
+        end
+    end
+end)
+
+local function RefreshEntityESP()
+    for _, Ent in ipairs(Objects.Entities) do
+        local Info = Entities[Ent.Name]
+        local Alias = Info and Info.Alias or Ent.Name
+        Functions.RemoveESP(Ent)
+        if Toggles.EntityESPToggle.Value and Options.EntityESPOptions.Value[Alias] then
+            Functions.AddESP({ Object = Ent, Text = Alias, Color = Options.EntityESPColor.Value }, false)
+        end
+    end
+end
+
+Toggles.EntityESPToggle:OnChanged(RefreshEntityESP)
+Options.EntityESPOptions:OnChanged(RefreshEntityESP)
+Options.EntityESPColor:OnChanged(RefreshEntityESP)
+
+-- Player ESP
+local PlayerESPConnections = {}
+local function AddPlayerESP(Plr)
+    if Plr == LocalPlayer then return end
+    local function HookChar(Char)
+        local HRP = Char:WaitForChild("HumanoidRootPart", 10)
+        if HRP and Toggles.PlayerESPToggle.Value then
+            Functions.AddESP({ Object = HRP, Text = Plr.DisplayName or Plr.Name, Color = Options.PlayerESPColor.Value }, false)
+        end
+    end
+    if Plr.Character then task.spawn(HookChar, Plr.Character) end
+    PlayerESPConnections[Plr] = Plr.CharacterAdded:Connect(HookChar)
+end
+
+local function RemovePlayerESP(Plr)
+    if PlayerESPConnections[Plr] then
+        PlayerESPConnections[Plr]:Disconnect()
+        PlayerESPConnections[Plr] = nil
+    end
+    if Plr.Character then
+        local HRP = Plr.Character:FindFirstChild("HumanoidRootPart")
+        if HRP then Functions.RemoveESP(HRP) end
+    end
+end
+
+Toggles.PlayerESPToggle:OnChanged(function(Enabled)
+    if Enabled then
+        for _, Plr in ipairs(Services.Players:GetPlayers()) do
+            AddPlayerESP(Plr)
+        end
+        PlayerESPConnections._PlayerAdded = Services.Players.PlayerAdded:Connect(AddPlayerESP)
+        PlayerESPConnections._PlayerRemoving = Services.Players.PlayerRemoving:Connect(RemovePlayerESP)
+    else
+        for k, conn in pairs(PlayerESPConnections) do
+            if typeof(conn) == "RBXScriptConnection" then conn:Disconnect() end
+            PlayerESPConnections[k] = nil
+        end
+        for _, Plr in ipairs(Services.Players:GetPlayers()) do
+            if Plr ~= LocalPlayer and Plr.Character then
+                local HRP = Plr.Character:FindFirstChild("HumanoidRootPart")
+                if HRP then Functions.RemoveESP(HRP) end
+            end
+        end
+    end
+end)
+
+Options.PlayerESPColor:OnChanged(function(Color)
+    if not Toggles.PlayerESPToggle.Value then return end
+    for _, Plr in ipairs(Services.Players:GetPlayers()) do
+        if Plr ~= LocalPlayer and Plr.Character then
+            local HRP = Plr.Character:FindFirstChild("HumanoidRootPart")
+            if HRP then
+                Functions.RemoveESP(HRP)
+                Functions.AddESP({ Object = HRP, Text = Plr.DisplayName or Plr.Name, Color = Color }, false)
+            end
+        end
+    end
+end)
+
+-- ============================================================================
+-- 4. ARCHIVES SEKMESİ (TÜM BYPASS, BOX ESP & ANTİ ÖZELLİKLERİ)
+-- ============================================================================
+local ArchivesBypasses = Tabs.Archives:AddLeftGroupbox("Bypasses")
+local ArchivesExploits = Tabs.Archives:AddRightGroupbox("Exploits / Box & Anti")
+
+ArchivesBypasses:AddToggle("BypassWater", { Text = "Bypass Electric Water", Default = false })
+ArchivesBypasses:AddToggle("BypassAlma", { Text = "Bypass Alma", Default = false })
+ArchivesBypasses:AddToggle("BypassDrones", { Text = "Bypass Drones", Default = false })
+ArchivesBypasses:AddToggle("AntiScribbles", { Text = "Bypass Scribbles", Default = false })
+
+ArchivesExploits:AddToggle("HonchoCorrectBoxESP", {
+    Text = "Önceki Kutu / Correct Box ESP",
+    Default = false,
+    Tooltip = "Honcho odasındaki doğru kutuyu ESP ile gösterir ve teslim noktasına otomatik bırakır."
+})
+ArchivesExploits:AddToggle("TimeShower", { Text = "Time Shower", Default = false })
+ArchivesExploits:AddToggle("BypassDronesStampede", { Text = "Stop Time / Anti Stampede", Default = false })
+ArchivesExploits:AddToggle("ForgetMeNotSolver", { Text = "Forget Me Not Skipper", Default = false })
+ArchivesExploits:AddToggle("AntiRansom", { Text = "Anti Ransom", Default = false })
+ArchivesExploits:AddToggle("AntiClosetTrash", { Text = "Anti Closet Trash", Default = false })
+
+-- Honcho Correct Box ESP & Auto Deposit
+local HonchoCorrectBoxConnection
+local HonchoAutoDepositConnection
+local HonchoESPObjects = {}
+local HonchoProcessedRooms = {}
+local HonchoDepositCache = {}
+
+local function ClearHonchoESP()
+    if HonchoCorrectBoxConnection then HonchoCorrectBoxConnection:Disconnect() HonchoCorrectBoxConnection = nil end
+    if HonchoAutoDepositConnection then HonchoAutoDepositConnection:Disconnect() HonchoAutoDepositConnection = nil end
+    for _, Object in pairs(HonchoESPObjects) do
+        if Object and Object.Parent then Functions.RemoveESP(Object) end
+    end
+    table.clear(HonchoESPObjects)
+    table.clear(HonchoProcessedRooms)
+    table.clear(HonchoDepositCache)
+end
+
+Toggles.HonchoCorrectBoxESP:OnChanged(function(Value)
+    ClearHonchoESP()
+    if not Value then return end
+
+    local function GetESPColor()
+        return (Options.ObjectiveESPColor and Options.ObjectiveESPColor.Value) or Color3.fromRGB(0, 255, 140)
+    end
+
+    local function AddHonchoESP(Object, Text)
+        Functions.AddESP({ Object = Object, Text = Text, Color = GetESPColor() }, true)
+        HonchoESPObjects[#HonchoESPObjects + 1] = Object
+        Object.Destroying:Once(function()
+            Functions.RemoveESP(Object)
+            local pos = table.find(HonchoESPObjects, Object)
+            if pos then table.remove(HonchoESPObjects, pos) end
+        end)
+    end
+
+    local function ProcessHonchoRoom(Room)
+        if not tonumber(Room.Name) or not Room.Parent or HonchoProcessedRooms[Room] then return end
+        HonchoProcessedRooms[Room] = true
+        task.wait(2.5)
+        if not Toggles.HonchoCorrectBoxESP.Value or not Room.Parent then
+            HonchoProcessedRooms[Room] = nil
+            return
+        end
+
+        local HonchoRoom = Room:FindFirstChild("ArchivesHonchoRoom", true)
+        if not HonchoRoom then
+            HonchoProcessedRooms[Room] = nil
+            return
+        end
+
+        local BoxIDs = {}
+        local RoomNumber = tonumber(Room.Name)
+        for _, Desc in ipairs(Room:GetDescendants()) do
+            if Desc.Name == "ArchivesPackageDeposit" or Desc.Name:match("^ArchivesPackageDeposit") then
+                local id = Desc:GetAttribute("BoxID")
+                if id ~= nil then
+                    local idStr = tostring(id)
+                    BoxIDs[idStr] = true
+                    HonchoDepositCache[idStr] = Desc
+                    AddHonchoESP(Desc, "Deposit (" .. idStr .. ")")
+                    Desc.Destroying:Once(function()
+                        if HonchoDepositCache[idStr] == Desc then HonchoDepositCache[idStr] = nil end
+                    end)
+                end
+            end
+        end
+
+        if not next(BoxIDs) then
+            HonchoProcessedRooms[Room] = nil
+            return
+        end
+
+        for _, Child in ipairs(HonchoRoom:GetDescendants()) do
+            if Child.Name == "ArchivesStorageBox" then
+                local ToolBoxID = Child:GetAttribute("Tool_BoxID")
+                if ToolBoxID ~= nil and BoxIDs[tostring(ToolBoxID)] then
+                    if not Child:GetAttribute("ParentRoom") then
+                        Child:SetAttribute("ParentRoom", RoomNumber)
+                    end
+                    Child.Name = "ArchivesStorageBoxCorrect"
+                    AddHonchoESP(Child, "Correct Box (" .. tostring(ToolBoxID) .. ")")
+                end
+            end
+        end
+    end
+
+    for _, Room in ipairs(CurrentRooms:GetChildren()) do
+        task.spawn(ProcessHonchoRoom, Room)
+    end
+
+    HonchoCorrectBoxConnection = CurrentRooms.ChildAdded:Connect(function(Room)
+        task.spawn(ProcessHonchoRoom, Room)
+    end)
+
+    local lastCheck = 0
+    HonchoAutoDepositConnection = RunService.Heartbeat:Connect(function()
+        if not Toggles.HonchoCorrectBoxESP.Value then return end
+        local now = os.clock()
+        if now - lastCheck < 0.1 then return end
+        lastCheck = now
+
+        local Character = LocalPlayer and LocalPlayer.Character
+        local HumanoidRootPart = Character and Character:FindFirstChild("HumanoidRootPart")
+        if not Character or not HumanoidRootPart then return end
+
+        local BoxCandidates = {}
+        for _, Object in ipairs(Character:GetChildren()) do
+            if (Object:IsA("Tool") or Object:IsA("Model")) and (Object.Name == "ArchivesStorageBox" or Object.Name == "ArchivesStorageBoxCorrect") then
+                BoxCandidates[#BoxCandidates + 1] = Object
+            end
+        end
+
+        local DropsFolder = Workspace:FindFirstChild("Drops")
+        if DropsFolder then
+            for _, Object in ipairs(DropsFolder:GetChildren()) do
+                if Object.Name == "ArchivesStorageBox" or Object.Name == "ArchivesStorageBoxCorrect" then
+                    BoxCandidates[#BoxCandidates + 1] = Object
+                end
+            end
+        end
+
+        for _, Box in ipairs(BoxCandidates) do
+            if not (Box and Box.Parent) then continue end
+            local BoxID = Box:GetAttribute("Tool_BoxID") or Box:GetAttribute("BoxID")
+            if BoxID == nil then continue end
+            local Deposit = HonchoDepositCache[tostring(BoxID)]
+            if not Deposit or not Deposit.Parent then continue end
+
+            if Box.Parent == DropsFolder and not Box:GetAttribute("HonchoCorrectESP") then
+                Box:SetAttribute("HonchoCorrectESP", true)
+                AddHonchoESP(Box, "Correct Box (" .. tostring(BoxID) .. ")")
+            end
+
+            if Box.Parent == Character then
+                local DepositPart = Deposit:IsA("BasePart") and Deposit or Deposit:FindFirstChildWhichIsA("BasePart", true)
+                if DepositPart and (HumanoidRootPart.Position - DepositPart.Position).Magnitude <= 12 then
+                    local Prompt = Deposit:FindFirstChildWhichIsA("ProximityPrompt", true)
+                    if Prompt and fireproximityprompt then
+                        fireproximityprompt(Prompt)
+                    end
+                end
+            end
+        end
+    end)
+end)
+
+-- Archives Saat (Time Shower) & Stampede
+local TimeShowerLabel
+local TimeShowerSourceLabel
+local TimeShowerConnection
+local TimeShowerToken = 0
+local BypassDronesStampedeConnection
+
+local function ResolveClockLabel()
+    if TimeShowerSourceLabel and TimeShowerSourceLabel.Parent and TimeShowerSourceLabel:IsDescendantOf(game) then
+        return TimeShowerSourceLabel
+    end
+    local rooms = {}
+    for _, room in ipairs(CurrentRooms:GetChildren()) do
+        local num = tonumber(room.Name)
+        if num then rooms[#rooms + 1] = { room = room, num = num } end
+    end
+    table.sort(rooms, function(a, b) return a.num > b.num end)
+    for i = 1, math.min(6, #rooms) do
+        local Assets = rooms[i].room:FindFirstChild("Assets", true)
+        local Clock = Assets and Assets:FindFirstChild("ArchivesClock", true)
+        local Time = Clock and Clock:FindFirstChild("Time", true)
+        local TextLabel = Time and Time:FindFirstChild("TextLabel")
+        if TextLabel and TextLabel:IsA("TextLabel") then
+            TimeShowerSourceLabel = TextLabel
+            return TextLabel
+        end
+    end
+    return nil
+end
+
+Toggles.TimeShower:OnChanged(function(Value)
+    TimeShowerToken += 1
+    if TimeShowerConnection then TimeShowerConnection:Disconnect() TimeShowerConnection = nil end
+    if not TimeShowerLabel then
+        local Gui = Instance.new("ScreenGui", (gethui and gethui()) or Services.CoreGui)
+        Gui.Name = "DarkNess_TimeShower"
+        TimeShowerLabel = Instance.new("TextLabel", Gui)
+        TimeShowerLabel.AnchorPoint = Vector2.new(0, 1)
+        TimeShowerLabel.Position = UDim2.new(0, 14, 1, -14)
+        TimeShowerLabel.Size = UDim2.new(0, 180, 0, 32)
+        TimeShowerLabel.BackgroundTransparency = 1
+        TimeShowerLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+        TimeShowerLabel.TextStrokeTransparency = 0.3
+        TimeShowerLabel.Font = Enum.Font.GothamBold
+        TimeShowerLabel.TextSize = 18
+        TimeShowerLabel.TextXAlignment = Enum.TextXAlignment.Left
+    end
+    TimeShowerLabel.Visible = Value
+    if not Value then return end
+
+    local Token = TimeShowerToken
+    TimeShowerConnection = RunService.Heartbeat:Connect(function()
+        if Token ~= TimeShowerToken then return end
+        local lbl = ResolveClockLabel()
+        TimeShowerLabel.Text = lbl and ("Time: " .. lbl.Text) or "Time: --:--"
+    end)
+end)
+
+Toggles.BypassDronesStampede:OnChanged(function(enabled)
+    if BypassDronesStampedeConnection then task.cancel(BypassDronesStampedeConnection) BypassDronesStampedeConnection = nil end
+    if not enabled then return end
+    BypassDronesStampedeConnection = task.spawn(function()
+        while Toggles.BypassDronesStampede.Value do
+            local lbl = ResolveClockLabel()
+            local clock = lbl and lbl:FindFirstAncestor("ArchivesClock")
+            local remote = clock and clock:FindFirstChild("LookedAtRemote", true)
+            if remote and remote:IsA("RemoteEvent") then
+                remote:FireServer()
+                task.wait(0.5)
+            else
+                task.wait(0.25)
+            end
+        end
+    end)
+end)
+
+-- Forget Me Not Skipper
+local ForgetMeNotConn
+Toggles.ForgetMeNotSolver:OnChanged(function(Enabled)
+    if ForgetMeNotConn then ForgetMeNotConn:Disconnect() ForgetMeNotConn = nil end
+    if not Enabled then return end
+    ForgetMeNotConn = RunService.Heartbeat:Connect(function()
+        for _, Room in ipairs(CurrentRooms:GetChildren()) do
+            for _, Obj in ipairs(Room:GetDescendants()) do
+                if Obj.Name:lower():find("forgetmenot") and Obj:IsA("ProximityPrompt") then
+                    if fireproximityprompt then
+                        fireproximityprompt(Obj)
+                    end
+                end
+            end
+        end
+    end)
+end)
+
+-- Water, Alma, Drones, Scribbles, Ransom, ClosetTrash
+local WaterBypassConnection
+local WaterParts = {}
+Toggles.BypassWater:OnChanged(function(Value)
+    if WaterBypassConnection then WaterBypassConnection:Disconnect() WaterBypassConnection = nil end
+    if not Value then
+        for _, Part in pairs(WaterParts) do if Part then Part:Destroy() end end
+        table.clear(WaterParts)
+        return
+    end
+    local function ProcessWaterRoom(Room)
+        if not tonumber(Room.Name) then return end
+        task.wait(2.5)
+        local Water = Room:FindFirstChild("Water")
+        if not Water or WaterParts[Water] then return end
+        local Part = Instance.new("Part")
+        Part.Name = "DarkNess_WaterBypass"
+        Part.Anchored = true
+        Part.CanCollide = true
+        Part.CanTouch = false
+        Part.Transparency = 0.35
+        Part.Color = Color3.fromRGB(0, 170, 255)
+        Part.Material = Enum.Material.ForceField
+        local Size, CF
+        if Water:IsA("BasePart") then Size, CF = Water.Size, Water.CFrame
+        elseif Water:IsA("Model") then CF, Size = Water:GetBoundingBox()
+        else Size, CF = Vector3.new(10, 1.5, 10), Water:GetPivot() end
+        Part.Size = Size + Vector3.new(0, 0.5, 0)
+        Part.CFrame = CF * CFrame.new(0, 0.25, 0)
+        if Part.Size.Y > 3 then Part:Destroy() return end
+        Part.Parent = Room
+        WaterParts[Water] = Part
+    end
+    for _, r in ipairs(CurrentRooms:GetChildren()) do task.spawn(ProcessWaterRoom, r) end
+    WaterBypassConnection = CurrentRooms.ChildAdded:Connect(function(r) task.spawn(ProcessWaterRoom, r) end)
+end)
+
+local AlmaConnection
+Toggles.BypassAlma:OnChanged(function(Value)
+    if AlmaConnection then AlmaConnection:Disconnect() AlmaConnection = nil end
+    if Value then
+        for _, c in ipairs(Workspace:GetChildren()) do if c.Name == "Alma" then c:Destroy() end end
+        AlmaConnection = Workspace.ChildAdded:Connect(function(c) if c.Name == "Alma" then c:Destroy() end end)
+    end
+end)
+
+local AntiScribbles_Connection
+Toggles.AntiScribbles:OnChanged(function(Value)
+    if AntiScribbles_Connection then AntiScribbles_Connection:Disconnect() AntiScribbles_Connection = nil end
+    if not Value then return end
+    AntiScribbles_Connection = Workspace.ChildAdded:Connect(function(c)
+        if c.Name == "Scribbles" and Toggles.AntiScribbles.Value then
+            local warn = c:FindFirstChild("IfYoureExploitingDeleteThis")
+            if warn then warn:Destroy() end
+        end
+    end)
+end)
+
+local DroneConnection
+local DroneWalkedIntoParents = {}
+Toggles.BypassDrones:OnChanged(function(Value)
+    local function ProcessDrones(drones)
+        local WalkedInto = drones:FindFirstChild("WalkedInto") or drones:WaitForChild("WalkedInto", 3)
+        if WalkedInto and not DroneWalkedIntoParents[WalkedInto] then
+            DroneWalkedIntoParents[WalkedInto] = drones
+            WalkedInto.Parent = ReplicatedStorage
+        end
+    end
+    if Value then
+        for _, c in ipairs(Workspace:GetChildren()) do if c.Name == "Drones" then ProcessDrones(c) end end
+        if DroneConnection then DroneConnection:Disconnect() end
+        DroneConnection = Workspace.ChildAdded:Connect(function(c) if c.Name == "Drones" then ProcessDrones(c) end end)
+    else
+        for WalkedInto, orig in pairs(DroneWalkedIntoParents) do
+            if WalkedInto and orig and orig.Parent then WalkedInto.Parent = orig end
+        end
+        table.clear(DroneWalkedIntoParents)
+        if DroneConnection then DroneConnection:Disconnect() DroneConnection = nil end
+    end
+end)
+
+local AntiRansom_Connection
+Toggles.AntiRansom:OnChanged(function(Value)
+    if AntiRansom_Connection then AntiRansom_Connection:Disconnect() AntiRansom_Connection = nil end
+    if Value then
+        AntiRansom_Connection = Workspace.ChildAdded:Connect(function(c)
+            if c.Name == "Ransom" and Toggles.AntiRansom.Value then c:Destroy() end
+        end)
+    end
+end)
+
+local AntiClosetTrash_Connection
+Toggles.AntiClosetTrash:OnChanged(function(Value)
+    if AntiClosetTrash_Connection then AntiClosetTrash_Connection:Disconnect() AntiClosetTrash_Connection = nil end
+    if Value then
+        AntiClosetTrash_Connection = Workspace.ChildAdded:Connect(function(c)
+            if not Toggles.AntiClosetTrash.Value then return end
+            local n = c.Name
+            if n:sub(1,6) == "Binder" or n:sub(1,4) == "Shoe" or n:sub(1,5) == "Shelf" then c:Destroy() end
+        end)
+    end
+end)
+
+-- ============================================================================
+-- 5. THE VAULT (STAIRWELL) SEKMESİ
+-- ============================================================================
+local VaultLeft = Tabs.TheVault:AddLeftGroupbox("The Vault / Anti & Exploits")
+local VaultRight = Tabs.TheVault:AddRightGroupbox("Drops & Scrapper Tools")
+
+VaultLeft:AddToggle("BypassNoise", { Text = "Noise TV Breaker", Default = false })
+VaultLeft:AddToggle("CreakAggressionMeter", { Text = "Creak Aggression Meter", Default = false })
+VaultLeft:AddToggle("FlingCreak", { Text = "Bug Out Creak (≥5 Cart)", Default = false })
+VaultLeft:AddToggle("KillAllWithCart", { Text = "Kill All (≥1 Cart)", Default = false })
+VaultLeft:AddDivider()
+VaultLeft:AddToggle("DisableStairwellCrusherCollision", { Text = "Disable Crushers", Default = false })
+VaultLeft:AddToggle("DeleteStairwellCrusherExceptBasicWall", { Text = "Delete Crushers", Default = false })
+VaultLeft:AddToggle("MeldRemover", { Text = "Remove Meld", Default = false })
+VaultLeft:AddToggle("DroppedItemValue", { Text = "Item Counter (HUD)", Default = false })
+
+Toggles.BypassNoise:OnChanged(function(value)
+    if not value then return end
+    local function checkTv(tv)
+        if tv:IsA("Model") and tv.Name == "TV_Stand" then
+            local cf = tv:GetPivot()
+            if cf.Position.Y > -119 then
+                tv:PivotTo(CFrame.new(cf.Position.X, -120, cf.Position.Z))
+            end
+        end
+    end
+    local misc = Workspace:FindFirstChild("Misc")
+    if misc then
+        for _, c in ipairs(misc:GetChildren()) do checkTv(c) end
+        misc.ChildAdded:Connect(function(c)
+            if Toggles.BypassNoise.Value then checkTv(c) end
+        end)
+    end
+end)
+
+local CreakMeters = {}
+local CreakListener
+local function CleanupCreak(model)
+    local d = CreakMeters[model]
+    if not d then return end
+    CreakMeters[model] = nil
+    if d.Render then d.Render:Disconnect() end
+    if d.Destroy then d.Destroy:Disconnect() end
+    for _, obj in ipairs(d.Drawings) do pcall(function() obj:Remove() end) end
+end
+
+local function AddCreakMeter(model)
+    if not Toggles.CreakAggressionMeter.Value or model.Name ~= "Creak" or CreakMeters[model] then return end
+    local head = model:FindFirstChild("Head")
+    if not head or not head:IsA("BasePart") then return end
+
+    local txt = Drawing.new("Text")
+    txt.Text = "Aggression --%"
+    txt.Size = 16
+    txt.Font = Drawing.Fonts.Plex
+    txt.Color = Color3.new(1, 1, 1)
+    txt.Center = true
+    txt.Outline = true
+
+    local bg = Drawing.new("Square")
+    bg.Size = Vector2.new(112, 6)
+    bg.Filled = true
+    bg.Color = Color3.fromRGB(50, 50, 58)
+
+    local fill = Drawing.new("Square")
+    fill.Size = Vector2.new(0, 6)
+    fill.Filled = true
+
+    local data = { Drawings = { txt, bg, fill } }
+    CreakMeters[model] = data
+
+    data.Render = RunService.RenderStepped:Connect(function()
+        if not Toggles.CreakAggressionMeter.Value or not model.Parent or not head.Parent then
+            CleanupCreak(model)
+            return
+        end
+        local cam = Workspace.CurrentCamera
+        local pos, vis = cam:WorldToViewportPoint(head.Position + Vector3.new(0, 1.85, 0))
+        if not (vis and pos.Z > 0) then
+            txt.Visible = false bg.Visible = false fill.Visible = false
+            return
+        end
+        txt.Position = Vector2.new(pos.X, pos.Y - 28)
+        bg.Position = Vector2.new(pos.X - 56, pos.Y - 6)
+        fill.Position = bg.Position
+
+        local anim = model:FindFirstChildOfClass("Animator") or (model:FindFirstChild("AnimationController") and model.AnimationController:FindFirstChildOfClass("Animator"))
+        local agg = nil
+        if anim then
+            for _, tr in ipairs(anim:GetPlayingAnimationTracks()) do
+                if tr.Name == "CreakGraph" then
+                    local ok, val = pcall(tr.GetParameter, tr, "Aggression")
+                    if ok and typeof(val) == "number" then agg = math.clamp(val, 0, 1) end
+                end
+            end
+        end
+
+        txt.Visible = true
+        bg.Visible = true
+        if not agg then
+            txt.Text = "Aggression --%"
+            fill.Visible = false
+        else
+            txt.Text = "Aggression " .. math.floor(agg * 100 + 0.5) .. "%"
+            fill.Size = Vector2.new(112 * agg, 6)
+            fill.Color = Color3.fromRGB(70, 220, 100):Lerp(Color3.fromRGB(255, 55, 55), agg)
+            fill.Visible = true
+        end
+    end)
+
+    data.Destroy = model.Destroying:Connect(function() CleanupCreak(model) end)
+end
+
+Toggles.CreakAggressionMeter:OnChanged(function(en)
+    if en then
+        local live = Workspace:FindFirstChild("LiveEntities")
+        if live then
+            if live:FindFirstChild("Creak") then AddCreakMeter(live.Creak) end
+            CreakListener = live.ChildAdded:Connect(function(c) if c.Name == "Creak" then AddCreakMeter(c) end end)
+        end
+    else
+        if CreakListener then CreakListener:Disconnect() CreakListener = nil end
+        for m in pairs(CreakMeters) do CleanupCreak(m) end
+    end
+end)
+
+Toggles.DisableStairwellCrusherCollision:OnChanged(function(st)
+    if not st then return end
+    task.spawn(function()
+        while Toggles.DisableStairwellCrusherCollision.Value do
+            for _, room in ipairs(CurrentRooms:GetChildren()) do
+                local assets = room:FindFirstChild("Assets")
+                if assets then
+                    for _, c in ipairs(assets:GetChildren()) do
+                        if c.Name == "StairwellCrusherContainer1" then
+                            for _, p in ipairs(c:GetDescendants()) do
+                                if p:IsA("BasePart") then p.CanCollide = false end
+                            end
+                        end
+                    end
+                end
+            end
+            task.wait(0.5)
+        end
+    end)
+end)
+
+Toggles.DeleteStairwellCrusherExceptBasicWall:OnChanged(function(st)
+    if not st then return end
+    task.spawn(function()
+        while Toggles.DeleteStairwellCrusherExceptBasicWall.Value do
+            for _, room in ipairs(CurrentRooms:GetChildren()) do
+                local assets = room:FindFirstChild("Assets")
+                if assets then
+                    for _, c in ipairs(assets:GetChildren()) do
+                        if c.Name == "StairwellCrusherContainer1" then
+                            for _, p in ipairs(c:GetDescendants()) do
+                                if p:IsA("BasePart") and p.Name ~= "BasicWall" then
+                                    p:Destroy()
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+            task.wait(0.5)
+        end
+    end)
+end)
+
+Toggles.MeldRemover:OnChanged(function(st)
+    if not st then return end
+    task.spawn(function()
+        while Toggles.MeldRemover.Value do
+            for _, room in ipairs(CurrentRooms:GetChildren()) do
+                for _, folderName in ipairs({"Assets", "Parts"}) do
+                    local f = room:FindFirstChild(folderName)
+                    if f then
+                        for _, c in ipairs(f:GetChildren()) do
+                            if c.Name == "MeldWall" then c:Destroy() end
+                        end
+                    end
+                end
+            end
+            task.wait(0.5)
+        end
+    end)
+end)
+
+VaultRight:AddButton({
+    Text = "TP All Drops to Nearest Grinder",
+    Func = function()
+        local DropsFolder = Workspace:FindFirstChild("Drops")
+        local HRP = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+        if not DropsFolder or not HRP then return end
+        local Nearest, BestDist = nil, math.huge
+        for _, Room in ipairs(CurrentRooms:GetChildren()) do
+            local Scrapper = Room:FindFirstChild("StairwellScrapper", true)
+            if Scrapper then
+                for _, Obj in ipairs(Scrapper:GetDescendants()) do
+                    if Obj.Name == "Grinder1" and (Obj:IsA("Model") or Obj:IsA("BasePart")) then
+                        local dist = (HRP.Position - Obj:GetPivot().Position).Magnitude
+                        if dist < BestDist then BestDist = dist Nearest = Obj end
+                    end
+                end
+            end
+        end
+        if Nearest then
+            local CF = Nearest:GetPivot()
+            for _, Item in ipairs(DropsFolder:GetChildren()) do
+                if Item:IsA("Model") or Item:IsA("BasePart") then Item:PivotTo(CF) end
+            end
+        end
+    end
+})
+
+VaultRight:AddButton({
+    Text = "Bring Dropped Items",
+    Func = function()
+        local DropsFolder = Workspace:FindFirstChild("Drops")
+        local HRP = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+        if DropsFolder and HRP then
+            for _, Item in ipairs(DropsFolder:GetChildren()) do
+                if Item:IsA("Model") then Item:PivotTo(HRP.CFrame)
+                elseif Item:IsA("BasePart") then Item.CFrame = HRP.CFrame end
+            end
+        end
+    end
+})
+
+VaultRight:AddToggle("OrbitDroppedItems", { Text = "Orbit Dropped Items", Default = false })
+VaultRight:AddSlider("OrbitDroppedItemsHeight", { Text = "Orbit Height", Default = 2, Min = -20, Max = 20, Rounding = 1 })
+VaultRight:AddSlider("OrbitDroppedItemsDistance", { Text = "Orbit Distance", Default = 5, Min = 0, Max = 50, Rounding = 1 })
+VaultRight:AddSlider("OrbitDroppedItemsSpeed", { Text = "Orbit Speed", Default = 2, Min = 0, Max = 20, Rounding = 1 })
+
+local OrbitConn
+local OrbitAngle = 0
+Toggles.OrbitDroppedItems:OnChanged(function(Enabled)
+    if OrbitConn then OrbitConn:Disconnect() OrbitConn = nil end
+    if not Enabled then return end
+    OrbitConn = RunService.Heartbeat:Connect(function(dt)
+        local HRP = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+        local DropsFolder = Workspace:FindFirstChild("Drops")
+        if not HRP or not DropsFolder then return end
+        local List = {}
+        for _, Obj in ipairs(DropsFolder:GetChildren()) do
+            if Obj:IsA("Model") or Obj:IsA("BasePart") then List[#List + 1] = Obj end
+        end
+        if #List == 0 then return end
+        OrbitAngle += dt * Options.OrbitDroppedItemsSpeed.Value
+        for i, Obj in ipairs(List) do
+            local ang = OrbitAngle + ((i - 1) / #List) * math.pi * 2
+            local pos = HRP.Position + Vector3.new(
+                math.cos(ang) * Options.OrbitDroppedItemsDistance.Value,
+                Options.OrbitDroppedItemsHeight.Value,
+                math.sin(ang) * Options.OrbitDroppedItemsDistance.Value
+            )
+            if Obj:IsA("Model") then Obj:PivotTo(CFrame.new(pos)) else Obj.CFrame = CFrame.new(pos) end
+        end
+    end)
+end)
+
+-- ============================================================================
+-- 6. NESNE İZLEYİCİ & ESP BAĞLANTILARI (BİREBIR MAIN LUA)
+-- ============================================================================
+local function ScanObject(Object)
+    for _, Room in CurrentRooms:GetChildren() do
+        if Object:IsDescendantOf(Room) then
+            Object:SetAttribute("ParentRoom", tonumber(Room.Name))
+            break
+        end
+    end
+
+    local Name = Object.Name
+    if ObjectiveLabels[Name] then
+        table.insert(Objects.Objectives, Object)
+        if Toggles.ObjectiveESPToggle.Value then
+            Functions.AddESP({ Object = Object, Text = ObjectiveLabels[Name], Color = Options.ObjectiveESPColor.Value }, true)
+        end
+    elseif Name == "Door" and Object.Parent and tonumber(Object.Parent.Name) then
+        local Root = Object:FindFirstChild("Door")
+        if Root and Root:IsA("BasePart") then
+            table.insert(Objects.Doors, Root)
+            if Toggles.DoorESPToggle.Value then
+                Functions.AddESP({ Object = Root, Text = "Door " .. Functions.GetDoorNumber(Object), Color = Options.DoorESPColor.Value }, true)
+            end
+        end
+    elseif HidingSpotLabels[Name] then
+        table.insert(Objects.HidingSpots, Object)
+        if Toggles.HidingSpotESPToggle.Value then
+            Functions.AddESP({ Object = Object, Text = HidingSpotLabels[Name], Color = Options.HidingSpotESPColor.Value }, true)
+        end
+    elseif ItemNames[Name] then
+        table.insert(Objects.Items, Object)
+        if Toggles.ItemESPToggle.Value then
+            Functions.AddESP({ Object = Object, Text = ItemNames[Name], Color = Options.ItemESPColor.Value }, Object:GetAttribute("ParentRoom") ~= nil)
+        end
+    elseif Name:find("Chest") and Object:IsA("Model") then
+        table.insert(Objects.Chests, Object)
+        if Toggles.ChestESPToggle.Value then
+            Functions.AddESP({ Object = Object, Text = "Chest", Color = Options.ChestESPColor.Value }, true)
+        end
+    elseif Name == "GoldPile" or Name == "StardustPickup" then
+        table.insert(Objects.Currency, Object)
+        if Toggles.CurrencyESPToggle.Value then
+            local lbl = Name == "GoldPile" and ("Gold [" .. tostring(Object:GetAttribute("GoldValue") or 0) .. "]") or "Stardust"
+            Functions.AddESP({ Object = Object, Text = lbl, Color = Options.CurrencyESPColor.Value }, true)
+        end
+    elseif Name == "StairwellLockpickDoor" or Name == "Mirror" or Name == "StairwellFireAlarm" or Name == "ShoppingCart" or Name == "ArchivesFihTank" then
+        table.insert(Objects.Misc, Object)
+        if Toggles.MiscESPToggle.Value then
+            Functions.AddESP({ Object = Object, Text = ObjectiveLabels[Name] or Name, Color = Options.MiscESPColor.Value }, true)
+        end
+    elseif Entities[Name] then
+        table.insert(Objects.Entities, Object)
+        local Alias = Entities[Name].Alias
+        if Toggles.EntityESPToggle.Value and Options.EntityESPOptions.Value[Alias] then
+            Functions.AddESP({ Object = Object, Text = Alias, Color = Options.EntityESPColor.Value }, false)
+        end
+    elseif Object:IsA("ProximityPrompt") then
+        Object:SetAttribute("HoldDuration_Old", Object.HoldDuration)
+        Object:SetAttribute("RequiresLineOfSight_Old", Object.RequiresLineOfSight)
+        Object:SetAttribute("MaxActivationDistance_Old", Object.MaxActivationDistance)
+        if Toggles.InstantPrompts.Value then Object.HoldDuration = 0 end
+        if Toggles.PromptClip.Value then Object.RequiresLineOfSight = false end
+        Object.MaxActivationDistance = Object.MaxActivationDistance * Options.PromptReachSlider.Value
+        table.insert(Objects.Prompts, Object)
+    end
+end
+
+for _, Obj in ipairs(Workspace:GetDescendants()) do
+    task.spawn(ScanObject, Obj)
+end
+Workspace.DescendantAdded:Connect(function(Obj)
+    task.defer(ScanObject, Obj)
+end)
+
+-- ============================================================================
+-- BAŞLATMA & AYARLAR SEKMESİ
+-- ============================================================================
+Interface.ApplySettingsTab(Window)
+Library:Notify("DarkNess Hub Rework Edition (Full + Fixed + V5) başarıyla yüklendi! (" .. math.floor((tick() - LoadStart) * 1000) / 1000 .. "s)")
