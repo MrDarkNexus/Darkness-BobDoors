@@ -1,0 +1,665 @@
+-- ============================================================================
+-- DARKNESS × BOBDOORS HUB | CUSTOM UI (DARKNESS UI COLOR + 720x720 + RESPONSIVE)
+-- ============================================================================
+
+if shared.DarkNessBobDoorsUI then
+    shared.DarkNessBobDoorsUI:Destroy()
+end
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local CoreGui = game:GetService("CoreGui")
+
+local LocalPlayer = Players.LocalPlayer
+
+local function GetParentGui()
+    if gethui then
+        local ok, hui = pcall(gethui)
+        if ok and hui then return hui end
+    end
+    local ok, cg = pcall(function() return CoreGui end)
+    if ok and cg then return cg end
+    return LocalPlayer:WaitForChild("PlayerGui")
+end
+
+-- ============================================================================
+-- SADECE DARKNESS UI RENK PALETİ (V5 DARKNESS VIOLET)
+-- ============================================================================
+local Theme = {
+    BgMain        = Color3.fromRGB(16, 16, 21),
+    BgSidebar     = Color3.fromRGB(20, 20, 26),
+    BgHeader      = Color3.fromRGB(22, 22, 28),
+    BgCard        = Color3.fromRGB(24, 24, 31),
+    BgInput       = Color3.fromRGB(14, 14, 19),
+    BgTabActive   = Color3.fromRGB(34, 28, 52),
+    BgTabIdle     = Color3.fromRGB(20, 20, 26),
+    Accent        = Color3.fromRGB(115, 75, 255),
+    AccentDim     = Color3.fromRGB(82, 54, 185),
+    TextPrimary   = Color3.fromRGB(245, 245, 250),
+    TextSecondary = Color3.fromRGB(150, 150, 165),
+    Border        = Color3.fromRGB(45, 45, 58),
+}
+
+-- ============================================================================
+-- YARDIMCI UI FONKSİYONLARI
+-- ============================================================================
+local function AddCorner(inst, radius)
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, radius or 6)
+    c.Parent = inst
+    return c
+end
+
+local function AddStroke(inst, color, thickness, transparency)
+    local s = Instance.new("UIStroke")
+    s.Color = color or Theme.Border
+    s.Thickness = thickness or 1
+    s.Transparency = transparency or 0
+    s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    s.Parent = inst
+    return s
+end
+
+local function AddPadding(inst, l, r, t, b)
+    local p = Instance.new("UIPadding")
+    p.PaddingLeft = UDim.new(0, l or 0)
+    p.PaddingRight = UDim.new(0, r or l or 0)
+    p.PaddingTop = UDim.new(0, t or 0)
+    p.PaddingBottom = UDim.new(0, b or t or 0)
+    p.Parent = inst
+    return p
+end
+
+-- ============================================================================
+-- ANA EKRAN VE 720x720 PENCERE (EKRANI AŞMAYAN K-G BOYUTLANDIRMA)
+-- ============================================================================
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "DarkNess_BobDoors_UI"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.DisplayOrder = 999
+ScreenGui.Parent = GetParentGui()
+shared.DarkNessBobDoorsUI = ScreenGui
+
+local DesiredWidth = 720
+local DesiredHeight = 720
+local CurrentWidth = DesiredWidth
+local CurrentHeight = DesiredHeight
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, CurrentWidth, 0, CurrentHeight)
+MainFrame.Position = UDim2.new(0.5, -CurrentWidth / 2, 0.5, -CurrentHeight / 2)
+MainFrame.BackgroundColor3 = Theme.BgMain
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.Parent = ScreenGui
+AddCorner(MainFrame, 6)
+AddStroke(MainFrame, Theme.Border, 1.2, 0)
+
+local function FitFrameToViewport()
+    local cam = workspace.CurrentCamera
+    local vp = (cam and cam.ViewportSize) or Vector2.new(1280, 720)
+    local maxW = math.max(320, vp.X - 24)
+    local maxH = math.max(260, vp.Y - 24)
+
+    CurrentWidth = math.min(DesiredWidth, maxW)
+    CurrentHeight = math.min(DesiredHeight, maxH)
+
+    MainFrame.Size = UDim2.new(0, CurrentWidth, 0, CurrentHeight)
+
+    local absPos = MainFrame.AbsolutePosition
+    local clampedX = math.clamp(absPos.X, 12, math.max(12, vp.X - CurrentWidth - 12))
+    local clampedY = math.clamp(absPos.Y, 12, math.max(12, vp.Y - CurrentHeight - 12))
+    MainFrame.Position = UDim2.new(0, clampedX, 0, clampedY)
+end
+
+FitFrameToViewport()
+
+do
+    local cam = workspace.CurrentCamera
+    if cam then
+        cam:GetPropertyChangedSignal("ViewportSize"):Connect(FitFrameToViewport)
+    end
+    workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+        local newCam = workspace.CurrentCamera
+        if newCam then
+            newCam:GetPropertyChangedSignal("ViewportSize"):Connect(FitFrameToViewport)
+            FitFrameToViewport()
+        end
+    end)
+end
+
+-- ============================================================================
+-- ÜST BAR (HEADER + SEARCH + 4'LÜ OK FROONTERİ)
+-- ============================================================================
+local Header = Instance.new("Frame")
+Header.Name = "Header"
+Header.Size = UDim2.new(1, 0, 0, 44)
+Header.BackgroundColor3 = Theme.BgHeader
+Header.BorderSizePixel = 0
+Header.Parent = MainFrame
+AddCorner(Header, 6)
+AddStroke(Header, Theme.Border, 1, 0.2)
+
+local StatusDot = Instance.new("Frame")
+StatusDot.Size = UDim2.new(0, 9, 0, 9)
+StatusDot.Position = UDim2.new(0, 14, 0.5, -4.5)
+StatusDot.BackgroundColor3 = Theme.Accent
+StatusDot.BorderSizePixel = 0
+StatusDot.Parent = Header
+AddCorner(StatusDot, 999)
+
+local TitleLabel = Instance.new("TextLabel")
+TitleLabel.Name = "Title"
+TitleLabel.Size = UDim2.new(0, 235, 1, 0)
+TitleLabel.Position = UDim2.new(0, 30, 0, 0)
+TitleLabel.BackgroundTransparency = 1
+TitleLabel.Font = Enum.Font.GothamBold
+TitleLabel.TextSize = 14
+TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+TitleLabel.TextColor3 = Theme.TextPrimary
+TitleLabel.Text = "DarkNess × BobDoors Hub"
+TitleLabel.Parent = Header
+
+-- Search Kısmı (Büyüteç Froonteri + TextBox)
+local SearchBoxFrame = Instance.new("Frame")
+SearchBoxFrame.Name = "SearchFrame"
+SearchBoxFrame.Size = UDim2.new(0, 210, 0, 28)
+SearchBoxFrame.Position = UDim2.new(1, -260, 0.5, -14)
+SearchBoxFrame.BackgroundColor3 = Theme.BgInput
+SearchBoxFrame.BorderSizePixel = 0
+SearchBoxFrame.Parent = Header
+AddCorner(SearchBoxFrame, 6)
+local SearchStroke = AddStroke(SearchBoxFrame, Theme.Border, 1, 0.15)
+
+-- Büyüteç Froonteri
+local MagnifierIcon = Instance.new("Frame")
+MagnifierIcon.Name = "MagnifierFront"
+MagnifierIcon.Size = UDim2.new(0, 18, 0, 18)
+MagnifierIcon.Position = UDim2.new(0, 6, 0.5, -9)
+MagnifierIcon.BackgroundTransparency = 1
+MagnifierIcon.Parent = SearchBoxFrame
+
+local LensRing = Instance.new("Frame")
+LensRing.Size = UDim2.new(0, 10, 0, 10)
+LensRing.Position = UDim2.new(0, 2, 0, 2)
+LensRing.BackgroundTransparency = 1
+LensRing.Parent = MagnifierIcon
+AddCorner(LensRing, 999)
+AddStroke(LensRing, Theme.Accent, 1.6, 0)
+
+local LensHandle = Instance.new("Frame")
+LensHandle.Size = UDim2.new(0, 6, 0, 2)
+LensHandle.Position = UDim2.new(0, 10, 0, 11)
+LensHandle.Rotation = 45
+LensHandle.BackgroundColor3 = Theme.Accent
+LensHandle.BorderSizePixel = 0
+LensHandle.Parent = MagnifierIcon
+AddCorner(LensHandle, 2)
+
+local SearchInput = Instance.new("TextBox")
+SearchInput.Name = "SearchInput"
+SearchInput.Size = UDim2.new(1, -30, 1, 0)
+SearchInput.Position = UDim2.new(0, 28, 0, 0)
+SearchInput.BackgroundTransparency = 1
+SearchInput.Font = Enum.Font.Gotham
+SearchInput.TextSize = 12
+SearchInput.TextColor3 = Theme.TextPrimary
+SearchInput.PlaceholderColor3 = Theme.TextSecondary
+SearchInput.PlaceholderText = "Search tabs..."
+SearchInput.Text = ""
+SearchInput.ClearTextOnFocus = false
+SearchInput.Parent = SearchBoxFrame
+
+SearchInput.Focused:Connect(function()
+    SearchStroke.Color = Theme.Accent
+end)
+SearchInput.FocusLost:Connect(function()
+    SearchStroke.Color = Theme.Border
+end)
+
+-- 4'lü Ok Froonteri (4-Way Drag Handle)
+local FourWayHandle = Instance.new("TextButton")
+FourWayHandle.Name = "FourWayArrowFront"
+FourWayHandle.Size = UDim2.new(0, 30, 0, 30)
+FourWayHandle.Position = UDim2.new(1, -38, 0.5, -15)
+FourWayHandle.BackgroundColor3 = Theme.BgInput
+FourWayHandle.BorderSizePixel = 0
+FourWayHandle.Text = ""
+FourWayHandle.AutoButtonColor = false
+FourWayHandle.Parent = Header
+AddCorner(FourWayHandle, 6)
+local FourWayStroke = AddStroke(FourWayHandle, Theme.Border, 1, 0.1)
+
+local CenterCross = Instance.new("Frame")
+CenterCross.Size = UDim2.new(0, 16, 0, 16)
+CenterCross.Position = UDim2.new(0.5, -8, 0.5, -8)
+CenterCross.BackgroundTransparency = 1
+CenterCross.Parent = FourWayHandle
+
+local HBar = Instance.new("Frame")
+HBar.Size = UDim2.new(1, 0, 0, 2)
+HBar.Position = UDim2.new(0, 0, 0.5, -1)
+HBar.BackgroundColor3 = Theme.Accent
+HBar.BorderSizePixel = 0
+HBar.Parent = CenterCross
+
+local VBar = Instance.new("Frame")
+VBar.Size = UDim2.new(0, 2, 1, 0)
+VBar.Position = UDim2.new(0.5, -1, 0, 0)
+VBar.BackgroundColor3 = Theme.Accent
+VBar.BorderSizePixel = 0
+VBar.Parent = CenterCross
+
+local function MakeArrowTip(pos, rot)
+    local tip = Instance.new("TextLabel")
+    tip.Size = UDim2.new(0, 8, 0, 8)
+    tip.Position = pos
+    tip.AnchorPoint = Vector2.new(0.5, 0.5)
+    tip.Rotation = rot
+    tip.BackgroundTransparency = 1
+    tip.Font = Enum.Font.GothamBold
+    tip.TextSize = 8
+    tip.TextColor3 = Theme.Accent
+    tip.Text = "^"
+    tip.Parent = CenterCross
+end
+
+MakeArrowTip(UDim2.new(0.5, 0, 0, 1), 0)
+MakeArrowTip(UDim2.new(0.5, 0, 1, -1), 180)
+MakeArrowTip(UDim2.new(0, 1, 0.5, 0), -90)
+MakeArrowTip(UDim2.new(1, -1, 0.5, 0), 90)
+
+-- Pencere Sürükleme Mantığı (Ekran Sınırları İçinde)
+local dragging = false
+local dragStart, startPos
+
+local function BeginDrag(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = MainFrame.Position
+        FourWayStroke.Color = Theme.Accent
+
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+                FourWayStroke.Color = Theme.Border
+            end
+        end)
+    end
+end
+
+FourWayHandle.InputBegan:Connect(BeginDrag)
+Header.InputBegan:Connect(function(input)
+    if input.Position.X < SearchBoxFrame.AbsolutePosition.X then
+        BeginDrag(input)
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local cam = workspace.CurrentCamera
+        local vp = (cam and cam.ViewportSize) or Vector2.new(1280, 720)
+        local delta = input.Position - dragStart
+        local rawX = startPos.X.Offset + delta.X
+        local rawY = startPos.Y.Offset + delta.Y
+        local clampedX = math.clamp(rawX, 12, math.max(12, vp.X - MainFrame.AbsoluteSize.X - 12))
+        local clampedY = math.clamp(rawY, 12, math.max(12, vp.Y - MainFrame.AbsoluteSize.Y - 12))
+        MainFrame.Position = UDim2.new(0, clampedX, 0, clampedY)
+    end
+end)
+
+-- ============================================================================
+-- MENÜ AÇMA / KAPAMA BUTONU
+-- ============================================================================
+local MenuOpenState = true
+local function SetMenuVisibility(state)
+    MenuOpenState = state
+    MainFrame.Visible = state
+end
+
+local ToggleBtn = Instance.new("TextButton")
+ToggleBtn.Name = "DarkNessMenuButton"
+ToggleBtn.Size = UDim2.new(0, 128, 0, 34)
+ToggleBtn.Position = UDim2.new(0, 14, 0.5, -17)
+ToggleBtn.BackgroundColor3 = Theme.BgHeader
+ToggleBtn.BorderSizePixel = 0
+ToggleBtn.Text = "DarkNess Menu"
+ToggleBtn.TextColor3 = Theme.TextPrimary
+ToggleBtn.Font = Enum.Font.GothamBold
+ToggleBtn.TextSize = 13
+ToggleBtn.Active = true
+ToggleBtn.Draggable = true
+ToggleBtn.Parent = ScreenGui
+AddCorner(ToggleBtn, 6)
+AddStroke(ToggleBtn, Theme.Accent, 1, 0)
+
+ToggleBtn.MouseButton1Click:Connect(function()
+    SetMenuVisibility(not MenuOpenState)
+end)
+
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then return end
+    if input.KeyCode == Enum.KeyCode.RightShift or input.KeyCode == Enum.KeyCode.Insert then
+        SetMenuVisibility(not MenuOpenState)
+    end
+end)
+
+-- ============================================================================
+-- GÖVDE: UZUN / YÜKSEK SOL SEKMELER (FROONTERLER) & SAĞ İÇERİK ALANI
+-- ============================================================================
+local Body = Instance.new("Frame")
+Body.Name = "Body"
+Body.Size = UDim2.new(1, 0, 1, -44)
+Body.Position = UDim2.new(0, 0, 0, 44)
+Body.BackgroundTransparency = 1
+Body.Parent = MainFrame
+
+local Sidebar = Instance.new("ScrollingFrame")
+Sidebar.Name = "Sidebar"
+Sidebar.Size = UDim2.new(0, 205, 1, -12)
+Sidebar.Position = UDim2.new(0, 8, 0, 6)
+Sidebar.BackgroundColor3 = Theme.BgSidebar
+Sidebar.BorderSizePixel = 0
+Sidebar.ScrollBarThickness = 2
+Sidebar.ScrollBarImageColor3 = Theme.Accent
+Sidebar.CanvasSize = UDim2.new(0, 0, 0, 0)
+Sidebar.AutomaticCanvasSize = Enum.AutomaticSize.Y
+Sidebar.Parent = Body
+AddCorner(Sidebar, 6)
+AddStroke(Sidebar, Theme.Border, 1, 0.25)
+AddPadding(Sidebar, 6, 6, 6, 6)
+
+local SidebarLayout = Instance.new("UIListLayout")
+SidebarLayout.Padding = UDim.new(0, 5)
+SidebarLayout.SortOrder = Enum.SortOrder.LayoutOrder
+SidebarLayout.Parent = Sidebar
+
+local ContentArea = Instance.new("Frame")
+ContentArea.Name = "ContentArea"
+ContentArea.Size = UDim2.new(1, -227, 1, -12)
+ContentArea.Position = UDim2.new(0, 219, 0, 6)
+ContentArea.BackgroundColor3 = Theme.BgCard
+ContentArea.BorderSizePixel = 0
+ContentArea.Parent = Body
+AddCorner(ContentArea, 6)
+AddStroke(ContentArea, Theme.Border, 1, 0.25)
+
+-- StairWell ve The Vault Roblox Assetleri Aynı Düzeltildi (rbxassetid://80017304328364)
+local StairWellAndVaultAsset = "rbxassetid://80017304328364"
+
+local TabDefinitions = {
+    { Name = "Info",          Icon = "rbxassetid://6023426923" },
+    { Name = "General",       Icon = "rbxassetid://6026568198" },
+    { Name = "Exploits",      Icon = "rbxassetid://6031082533" },
+    { Name = "Visuals",       Icon = "rbxassetid://6031075938" },
+    { Name = "Miscellaneous", Icon = "rbxassetid://6031280882" },
+    { Name = "Floors",        Icon = "rbxassetid://6022668898" },
+    { Name = "Archives",      Icon = "rbxassetid://104508835882225" },
+    { Name = "StairWell",     Icon = StairWellAndVaultAsset },
+    { Name = "The Vault",     Icon = StairWellAndVaultAsset },
+}
+
+local Tabs = {}
+local TabButtons = {}
+local ActiveTabName = nil
+
+local function SelectTab(tabName)
+    ActiveTabName = tabName
+    for name, page in pairs(Tabs) do
+        page.Visible = (name == tabName)
+    end
+    for name, btnData in pairs(TabButtons) do
+        local isSelected = (name == tabName)
+        btnData.Button.BackgroundColor3 = isSelected and Theme.BgTabActive or Theme.BgTabIdle
+        btnData.Label.TextColor3 = isSelected and Theme.TextPrimary or Theme.TextSecondary
+        btnData.Icon.ImageColor3 = isSelected and Theme.Accent or Theme.TextSecondary
+        btnData.FroonterBar.Visible = isSelected
+        btnData.Stroke.Color = isSelected and Theme.AccentDim or Theme.Border
+    end
+end
+
+for idx, def in ipairs(TabDefinitions) do
+    -- Uzun / Yüksek Sol Sekme Butonu + Froonter
+    local TabBtn = Instance.new("TextButton")
+    TabBtn.Name = "Tab_" .. def.Name:gsub("%s+", "_")
+    TabBtn.Size = UDim2.new(1, 0, 0, 44)
+    TabBtn.LayoutOrder = idx
+    TabBtn.BackgroundColor3 = Theme.BgTabIdle
+    TabBtn.BorderSizePixel = 0
+    TabBtn.Text = ""
+    TabBtn.AutoButtonColor = false
+    TabBtn.Parent = Sidebar
+    AddCorner(TabBtn, 5)
+    local btnStroke = AddStroke(TabBtn, Theme.Border, 1, 0.35)
+
+    local FroonterBar = Instance.new("Frame")
+    FroonterBar.Name = "Froonter"
+    FroonterBar.Size = UDim2.new(0, 3, 0.72, 0)
+    FroonterBar.Position = UDim2.new(0, 2, 0.14, 0)
+    FroonterBar.BackgroundColor3 = Theme.Accent
+    FroonterBar.BorderSizePixel = 0
+    FroonterBar.Visible = false
+    FroonterBar.Parent = TabBtn
+    AddCorner(FroonterBar, 2)
+
+    local TabIcon = Instance.new("ImageLabel")
+    TabIcon.Name = "Icon"
+    TabIcon.Size = UDim2.new(0, 18, 0, 18)
+    TabIcon.Position = UDim2.new(0, 11, 0.5, -9)
+    TabIcon.BackgroundTransparency = 1
+    TabIcon.Image = def.Icon
+    TabIcon.ImageColor3 = Theme.TextSecondary
+    TabIcon.Parent = TabBtn
+
+    local TabLabel = Instance.new("TextLabel")
+    TabLabel.Name = "Label"
+    TabLabel.Size = UDim2.new(1, -38, 1, 0)
+    TabLabel.Position = UDim2.new(0, 35, 0, 0)
+    TabLabel.BackgroundTransparency = 1
+    TabLabel.Font = Enum.Font.GothamSemibold
+    TabLabel.TextSize = 12
+    TabLabel.TextXAlignment = Enum.TextXAlignment.Left
+    TabLabel.TextColor3 = Theme.TextSecondary
+    TabLabel.Text = def.Name
+    TabLabel.Parent = TabBtn
+
+    local Page = Instance.new("ScrollingFrame")
+    Page.Name = "Page_" .. def.Name:gsub("%s+", "_")
+    Page.Size = UDim2.new(1, 0, 1, 0)
+    Page.BackgroundTransparency = 1
+    Page.BorderSizePixel = 0
+    Page.ScrollBarThickness = 3
+    Page.ScrollBarImageColor3 = Theme.Accent
+    Page.CanvasSize = UDim2.new(0, 0, 0, 0)
+    Page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    Page.Visible = false
+    Page.Parent = ContentArea
+    AddPadding(Page, 10, 10, 10, 10)
+
+    local PageLayout = Instance.new("UIListLayout")
+    PageLayout.Padding = UDim.new(0, 8)
+    PageLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    PageLayout.Parent = Page
+
+    local PageHeader = Instance.new("Frame")
+    PageHeader.Size = UDim2.new(1, 0, 0, 32)
+    PageHeader.LayoutOrder = 0
+    PageHeader.BackgroundColor3 = Theme.BgHeader
+    PageHeader.BorderSizePixel = 0
+    PageHeader.Parent = Page
+    AddCorner(PageHeader, 5)
+    AddStroke(PageHeader, Theme.Border, 1, 0.25)
+
+    local PageHeaderFroonter = Instance.new("Frame")
+    PageHeaderFroonter.Size = UDim2.new(1, 0, 0, 2)
+    PageHeaderFroonter.Position = UDim2.new(0, 0, 1, -2)
+    PageHeaderFroonter.BackgroundColor3 = Theme.Accent
+    PageHeaderFroonter.BorderSizePixel = 0
+    PageHeaderFroonter.Parent = PageHeader
+
+    local PageTitle = Instance.new("TextLabel")
+    PageTitle.Size = UDim2.new(1, -16, 1, 0)
+    PageTitle.Position = UDim2.new(0, 10, 0, 0)
+    PageTitle.BackgroundTransparency = 1
+    PageTitle.Font = Enum.Font.GothamBold
+    PageTitle.TextSize = 13
+    PageTitle.TextXAlignment = Enum.TextXAlignment.Left
+    PageTitle.TextColor3 = Theme.TextPrimary
+    PageTitle.Text = def.Name
+    PageTitle.Parent = PageHeader
+
+    Tabs[def.Name] = Page
+    TabButtons[def.Name] = {
+        Button = TabBtn,
+        Label = TabLabel,
+        Icon = TabIcon,
+        FroonterBar = FroonterBar,
+        Stroke = btnStroke,
+    }
+
+    TabBtn.MouseButton1Click:Connect(function()
+        SelectTab(def.Name)
+    end)
+end
+
+-- ============================================================================
+-- EXPLOITS SEKMESİ İÇİ TABBOX: Bypass | No Damage | Removals
+-- ============================================================================
+local ExploitsPage = Tabs["Exploits"]
+
+local TabboxContainer = Instance.new("Frame")
+TabboxContainer.Name = "ExploitsTabbox"
+TabboxContainer.Size = UDim2.new(1, 0, 0, 560)
+TabboxContainer.LayoutOrder = 1
+TabboxContainer.BackgroundColor3 = Theme.BgMain
+TabboxContainer.BorderSizePixel = 0
+TabboxContainer.Parent = ExploitsPage
+AddCorner(TabboxContainer, 6)
+AddStroke(TabboxContainer, Theme.Border, 1, 0.2)
+
+local SubTabBar = Instance.new("Frame")
+SubTabBar.Name = "SubTabBar"
+SubTabBar.Size = UDim2.new(1, 0, 0, 36)
+SubTabBar.BackgroundColor3 = Theme.BgHeader
+SubTabBar.BorderSizePixel = 0
+SubTabBar.Parent = TabboxContainer
+AddCorner(SubTabBar, 6)
+AddStroke(SubTabBar, Theme.Border, 1, 0.25)
+
+local SubTabLayout = Instance.new("UIListLayout")
+SubTabLayout.FillDirection = Enum.FillDirection.Horizontal
+SubTabLayout.Padding = UDim.new(0, 4)
+SubTabLayout.SortOrder = Enum.SortOrder.LayoutOrder
+SubTabLayout.Parent = SubTabBar
+AddPadding(SubTabBar, 5, 5, 4, 4)
+
+local SubBody = Instance.new("Frame")
+SubBody.Name = "SubBody"
+SubBody.Size = UDim2.new(1, 0, 1, -40)
+SubBody.Position = UDim2.new(0, 0, 0, 40)
+SubBody.BackgroundTransparency = 1
+SubBody.Parent = TabboxContainer
+
+local ExploitsSubTabs = { "Bypass", "No Damage", "Removals" }
+local SubPages = {}
+local SubButtons = {}
+
+local function SelectExploitsSubTab(subName)
+    for name, frame in pairs(SubPages) do
+        frame.Visible = (name == subName)
+    end
+    for name, data in pairs(SubButtons) do
+        local active = (name == subName)
+        data.Btn.BackgroundColor3 = active and Theme.BgTabActive or Theme.BgTabIdle
+        data.Lbl.TextColor3 = active and Theme.TextPrimary or Theme.TextSecondary
+        data.BottomFroonter.Visible = active
+    end
+end
+
+for i, subName in ipairs(ExploitsSubTabs) do
+    local SubBtn = Instance.new("TextButton")
+    SubBtn.Name = "SubTab_" .. subName:gsub("%s+", "_")
+    SubBtn.Size = UDim2.new(0.333, -4, 1, 0)
+    SubBtn.LayoutOrder = i
+    SubBtn.BackgroundColor3 = Theme.BgTabIdle
+    SubBtn.BorderSizePixel = 0
+    SubBtn.Text = ""
+    SubBtn.AutoButtonColor = false
+    SubBtn.Parent = SubTabBar
+    AddCorner(SubBtn, 4)
+
+    local SubLbl = Instance.new("TextLabel")
+    SubLbl.Size = UDim2.new(1, 0, 1, 0)
+    SubLbl.BackgroundTransparency = 1
+    SubLbl.Font = Enum.Font.GothamBold
+    SubLbl.TextSize = 12
+    SubLbl.TextColor3 = Theme.TextSecondary
+    SubLbl.Text = subName
+    SubLbl.Parent = SubBtn
+
+    local BottomFroonter = Instance.new("Frame")
+    BottomFroonter.Size = UDim2.new(0.8, 0, 0, 2)
+    BottomFroonter.Position = UDim2.new(0.1, 0, 1, -2)
+    BottomFroonter.BackgroundColor3 = Theme.Accent
+    BottomFroonter.BorderSizePixel = 0
+    BottomFroonter.Visible = false
+    BottomFroonter.Parent = SubBtn
+
+    local SubPage = Instance.new("ScrollingFrame")
+    SubPage.Name = "SubPage_" .. subName:gsub("%s+", "_")
+    SubPage.Size = UDim2.new(1, 0, 1, 0)
+    SubPage.BackgroundTransparency = 1
+    SubPage.BorderSizePixel = 0
+    SubPage.ScrollBarThickness = 2
+    SubPage.ScrollBarImageColor3 = Theme.Accent
+    SubPage.CanvasSize = UDim2.new(0, 0, 0, 0)
+    SubPage.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    SubPage.Visible = false
+    SubPage.Parent = SubBody
+    AddPadding(SubPage, 8, 8, 8, 8)
+
+    local SubList = Instance.new("UIListLayout")
+    SubList.Padding = UDim.new(0, 6)
+    SubList.SortOrder = Enum.SortOrder.LayoutOrder
+    SubList.Parent = SubPage
+
+    SubPages[subName] = SubPage
+    SubButtons[subName] = {
+        Btn = SubBtn,
+        Lbl = SubLbl,
+        BottomFroonter = BottomFroonter,
+    }
+
+    SubBtn.MouseButton1Click:Connect(function()
+        SelectExploitsSubTab(subName)
+    end)
+end
+
+-- ============================================================================
+-- ARAMA FİLTRESİ (SEKMELER)
+-- ============================================================================
+SearchInput:GetPropertyChangedSignal("Text"):Connect(function()
+    local q = string.lower(SearchInput.Text)
+    local firstVisible = nil
+
+    for _, def in ipairs(TabDefinitions) do
+        local name = def.Name
+        local btnData = TabButtons[name]
+        local match = (q == "") or string.find(string.lower(name), q, 1, true) ~= nil
+        btnData.Button.Visible = match
+        if match and not firstVisible then
+            firstVisible = name
+        end
+    end
+
+    if firstVisible and TabButtons[ActiveTabName] and not TabButtons[ActiveTabName].Button.Visible then
+        SelectTab(firstVisible)
+    end
+end)
+
+-- Başlangıç Seçimleri
+SelectTab("Info")
+SelectExploitsSubTab("Bypass")
